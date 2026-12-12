@@ -20,6 +20,10 @@ Final policies, deterministic, 50 test episodes per seed (`results/final_evaluat
 | TD3 (ours), 3 seeds | 1704 ± 1165 | 41% | ~16 min |
 | Random policy, 100 episodes | 18 ± 18 | 0% | n/a |
 | SAC on Walker2d-v4, 1 seed | 3534 ± 505 | 98% | ~26 min |
+| SAC + domain randomisation, 2 seeds | 2219 (1430 / 3008) | 50% | ~22 min |
+
+Domain randomisation (random mass ×0.75–1.25 and friction ×0.7–1.3 every episode) lowers the peak score but more
+than doubles the return when friction or mass is off by 25%. See Section 5.4 of the report.
 
 All Hopper runs use 300k environment steps. SAC passed a return of 2000 after 128k steps on average (all seeds),
 TD3 after 185k (2 of 3 seeds). Figures are in `figures/`; the full analysis is in `report/report.pdf`.
@@ -43,10 +47,12 @@ TD3 after 185k (2 of 3 seeds). Figures are in `figures/`; the full analysis is i
 ├── plot_results.py        makes all figures and summary tables
 ├── scripts/
 │   ├── run_experiments.sh every training run from the report (runs in parallel)
-│   └── run_one.sh         helper used by the script above
+│   ├── run_one.sh         helper used by the script above
+│   └── build_docs.sh      turns report/ and slides/ html into pdf with headless Chrome
 ├── results/               csv logs of every run + summary tables (already included)
 ├── models/                trained weights (final and best checkpoint of the main runs)
 ├── figures/               all plots (svg + png)
+├── videos/                mp4s of the trained SAC agents (and the stuck TD3 seed)
 ├── report/                report source (html) and report.pdf
 └── slides/                presentation source (html) and slides.pdf
 ```
@@ -93,6 +99,12 @@ python robustness.py --episodes 10 --workers 6
 python plot_results.py
 ```
 
+The domain-randomised models are tested separately:
+
+```bash
+python robustness.py --models "models/sac_randomized_seed*_final.pt" --output results/robustness_randomized.csv
+```
+
 **4. Watch the agent:**
 
 ```bash
@@ -101,11 +113,18 @@ python evaluate.py --models models/sac_main_seed0_final.pt --video videos/sac_ho
 
 Since the csv logs and trained models are already in the repo, you can skip straight to step 3 or 4.
 
+**5. Rebuild the report and slides** (needs Google Chrome and the Google Sans font):
+
+```bash
+bash scripts/build_docs.sh
+```
+
 ## Implementation notes
 
 - **Time limits vs. falling over.** The replay buffer only stores `terminated` as "done". When an episode ends
   because of the 1000-step time limit (`truncated`) we still bootstrap from the next state, since the state itself
-  is not terminal. Getting this wrong noticeably hurts Hopper because good episodes always end by truncation.
+  is not terminal. We also ran the wrong version as an ablation (`--timeout-as-terminal`): it lowered the return after
+  200k steps from 2271 to 1849 (2 seeds), a smaller effect than we expected but in the expected direction.
 - **Warm-up.** The first 10,000 steps use uniformly random actions to fill the buffer before any updates.
 - **Tanh squashing.** SAC samples from a Gaussian and squashes with `tanh`; the log-probability includes the
   `log(1 - tanh(u)^2)` correction from the SAC paper.
