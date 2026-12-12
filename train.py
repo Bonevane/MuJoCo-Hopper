@@ -53,6 +53,8 @@ def parse_args():
     # environment handling
     parser.add_argument("--normalize-observations", action="store_true")
     parser.add_argument("--reward-scale", type=float, default=1.0)
+    parser.add_argument("--timeout-as-terminal", action="store_true",
+                        help="ablation: (wrongly) treat the 1000 step time limit as a terminal state")
     parser.add_argument("--randomize-physics", action="store_true",
                         help="domain randomisation: random mass and friction every episode (training env only)")
     # logging
@@ -146,7 +148,9 @@ def main():
 
         # 2. step the environment and store the transition
         next_observation, reward, terminated, truncated, _ = env.step(action)
-        replay_buffer.add(observation, action, reward * args.reward_scale, next_observation, terminated)
+        # normally only a real fall counts as terminal, see the comment in replay_buffer.py
+        done_for_buffer = (terminated or truncated) if args.timeout_as_terminal else terminated
+        replay_buffer.add(observation, action, reward * args.reward_scale, next_observation, done_for_buffer)
         if normalizer is not None:
             normalizer.update(next_observation)
 

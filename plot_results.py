@@ -193,11 +193,13 @@ SENSITIVITY_GROUPS = [
                                ("sac_gamma0.999", "0.999")]),
     ("Batch size", [("sac_batch64", "64"), ("sac_main", "256 (default)")]),
     ("Observation normalisation", [("sac_main", "off (default)"), ("sac_obsnorm", "running mean/std")]),
+    ("Time-limit handling", [("sac_main", "bootstrap at time-out (default)"),
+                             ("sac_timeoutterminal", "time-out as terminal")]),
 ]
 
 
 def figure_sensitivity():
-    fig, axes = plt.subplots(2, 3, figsize=(13, 7), layout="constrained")
+    fig, axes = plt.subplots(2, 4, figsize=(17, 7), layout="constrained")
     rows = []
     for ax, (group, settings) in zip(axes.flat, SENSITIVITY_GROUPS):
         other_colors = iter([COLORS["teal"], COLORS["td3"]])
@@ -221,9 +223,13 @@ def figure_sensitivity():
 
     # last panel: summary of every setting as a bar chart
     summary = pd.DataFrame(rows)
-    ax = axes.flat[5]
+    ax = axes.flat[6]
+    axes.flat[7].remove()  # the bar chart gets two cells
+    ax.remove()
+    ax = fig.add_subplot(2, 4, (7, 8))
     short_names = {"Learning rate": "lr", "Entropy temperature": "alpha", "Discount factor gamma": "gamma",
-                   "Batch size": "batch", "Observation normalisation": "obs norm"}
+                   "Batch size": "batch", "Observation normalisation": "obs norm",
+                   "Time-limit handling": "time-out"}
     labels = [f"{short_names[r.group]} = {r.setting.replace(' (default)', '')}" for r in summary.itertuples()]
     is_default = summary.setting.str.contains("default")
     bar_colors = [COLORS["sac"] if d else "#B9A8F0" for d in is_default]

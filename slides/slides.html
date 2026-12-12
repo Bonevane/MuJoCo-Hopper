@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Teaching a Hopper to Hop with SAC</title>
+<link rel="stylesheet" href="slides.css">
+</head>
+<body>
+
+<!-- 1. title -->
+<section class="slide hero">
+  <svg class="shape" style="right:-90px; top:-80px" width="560" height="560" viewBox="0 0 200 200">
+    <path fill="#8A6CF0" d="M100,0 C120,0 128,14 144,18 C160,22 176,16 186,30 C196,44 186,60 190,76 C194,90 200,100 200,100 C200,110 194,116 190,128 C186,142 196,158 186,172 C174,186 158,178 144,182 C128,186 120,200 100,200 C82,200 72,186 56,182 C40,178 24,186 14,172 C4,158 14,142 10,126 C6,112 0,110 0,100 C0,90 6,86 10,74 C14,58 4,42 14,30 C24,16 40,22 56,18 C72,14 82,0 100,0 Z"/>
+  </svg>
+  <svg class="shape" style="right:330px; bottom:-120px" width="260" height="260" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#E9DDFF"/></svg>
+  <svg class="shape" style="right:110px; bottom:70px" width="150" height="150" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="26" fill="#FFDBD0" transform="rotate(18 50 50)"/></svg>
+  <div class="eyebrow">CS-368 Reinforcement Learning · Semester Project</div>
+  <h1>Teaching a Hopper to Hop with Soft Actor-Critic</h1>
+  <p style="max-width:760px">Solving MuJoCo Hopper-v4 with a SAC agent we wrote from scratch in PyTorch, and checking how fast, how stable and how robust it is.</p>
+  <div class="chips" style="margin-top:26px">
+    <span class="chip">Member 1 (name)</span>
+    <span class="chip">Member 2 (name)</span>
+    <span class="chip">Instructor: Dr. Zuhair Zafar</span>
+  </div>
+  <div class="footer"><span>SEECS, NUST · December 2026</span><span class="page">1</span></div>
+</section>
+
+<!-- 2. the problem -->
+<section class="slide">
+  <div class="eyebrow">The problem</div>
+  <h1>Hopper-v4: keep a one-legged robot hopping forward without falling</h1>
+  <div class="content">
+    <div class="col wide">
+      <div class="figure" style="padding:14px"><img src="../figures/hopper_filmstrip.png" alt="hopper"></div>
+      <div style="display:flex; gap:16px">
+        <div class="card primary-container" style="flex:1"><h2>11-D state</h2><p>torso height and angle, 3 joint angles, 6 velocities</p></div>
+        <div class="card tertiary" style="flex:1"><h2>3-D action</h2><p>continuous torques in [-1, 1] on thigh, leg and foot</p></div>
+        <div class="card coral" style="flex:1"><h2>Reward</h2><p>forward speed + 1 alive bonus − small torque cost</p></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Episode ends when…</h2>
+        <ul>
+          <li>the torso drops below 0.7 m</li>
+          <li>it tilts more than 0.2 rad</li>
+          <li>or after 1000 steps (time limit)</li>
+        </ul>
+      </div>
+      <div class="card white">
+        <p style="margin:0"><strong>Goal:</strong> maximise return with a budget of <strong>300k steps</strong> (~25 min on one CPU core), then analyse convergence, sensitivity and robustness.</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>CS-368 · Teaching a Hopper to Hop</span><span class="page">2</span></div>
+</section>
+
+<!-- 3. why hard -->
+<section class="slide">
+  <div class="eyebrow">Environment choice</div>
+  <h1>Why Hopper? Small enough to study properly, hard enough to be interesting</h1>
+  <div class="content" style="flex-wrap:wrap; gap:18px">
+    <div class="card primary" style="flex:1 1 30%"><h2>Never statically stable</h2><p>One leg means it must keep moving to stay up. Small torque errors snowball into falls.</p></div>
+    <div class="card primary-container" style="flex:1 1 30%"><h2>Tempting local optimum</h2><p>+1 per step alive rewards standing still and leaning. Real hopping is worth more but is risky to discover.</p></div>
+    <div class="card tertiary" style="flex:1 1 30%"><h2>Contact dynamics</h2><p>The foot keeps hitting and leaving the ground, so the dynamics are discontinuous.</p></div>
+    <div class="card coral" style="flex:1 1 30%"><h2>Continuous, coupled actions</h2><p>3 torques must be coordinated. Discretising into 11 bins per joint already gives 1331 actions.</p></div>
+    <div class="card amber" style="flex:1 1 30%"><h2>High seed variance</h2><p>Known in the literature for brittle results, so it tests stability and not just peak score.</p></div>
+    <div class="card white" style="flex:1 1 30%"><h2>Why not the others?</h2><p>Humanoid needs millions of steps; HalfCheetah never terminates, so there is no balance problem.</p></div>
+  </div>
+  <div class="footer"><span>CS-368 · Teaching a Hopper to Hop</span><span class="page">3</span></div>
+</section>
+
+<!-- 4. algorithm choice -->
+<section class="slide">
+  <div class="eyebrow">Algorithm choice</div>
+  <h1>Why Soft Actor-Critic?</h1>
+  <div class="content">
+    <div class="col">
+      <table>
+        <tr><th>Method</th><th>Problem on Hopper</th></tr>
+        <tr><td>DQN / DDQN</td><td>needs discrete actions</td></tr>
+        <tr><td>REINFORCE</td><td>on-policy, very high variance</td></tr>
+        <tr><td>A2C / PPO</td><td>on-policy, ~1M+ steps</td></tr>
+        <tr><td>DDPG / TD3</td><td>hand-tuned exploration noise</td></tr>
+        <tr class="highlight"><td>SAC</td><td>fits every challenge</td></tr>
+      </table>
+    </div>
+    <div class="col wide">
+      <div class="card primary-container"><h2>Entropy bonus → exploration</h2><p>Keeps the policy random enough to escape the "stand and lean" local optimum.</p></div>
+      <div class="card tertiary"><h2>Off-policy replay → sample efficiency</h2><p>Every simulator step is reused hundreds of times, which matters with 300k steps.</p></div>
+      <div class="card coral"><h2>Twin critics + auto-tuned α → stability</h2><p>Takes the min of two Q values to avoid overestimation, and learns its most sensitive hyperparameter itself.</p></div>
+    </div>
+  </div>
+  <div class="footer"><span>CS-368 · Teaching a Hopper to Hop</span><span class="page">4</span></div>
+</section>
+
+<!-- 5. how SAC works -->
+<section class="slide">
+  <div class="eyebrow">Method</div>
+  <h1>How our SAC works</h1>
+  <div class="content">
+    <div class="col wide">
+      <div class="diagram" style="grid-template-columns: 1fr 40px 1fr 40px 1fr; align-items:center">
+        <div class="node" style="background:var(--surface-container)">Hopper env<small>MuJoCo, 1000-step episodes</small></div>
+        <div class="arrow">→</div>
+        <div class="node" style="background:var(--surface-container)">Replay buffer<small>1M transitions</small></div>
+        <div class="arrow">→</div>
+        <div class="node" style="background:var(--surface-container)">Batch of 256<small>(s, a, r, s′, done)</small></div>
+      </div>
+      <div class="diagram" style="grid-template-columns: 1fr 1fr 1fr; margin-top:10px">
+        <div class="node" style="background:var(--primary); color:#fff">Actor π<small style="color:rgba(255,255,255,0.85)">Gaussian → tanh, 2×256</small></div>
+        <div class="node" style="background:var(--coral-container)">Twin critics Q1, Q2<small>+ slow target copies (τ = 0.005)</small></div>
+        <div class="node" style="background:var(--tertiary-container)">Temperature α<small>learned, target entropy = −3</small></div>
+      </div>
+      <div class="card white" style="margin-top:6px">
+        <p style="margin:0; font-size:19px"><strong>Critic target:</strong> r + γ(1 − done)·[min(Q1′, Q2′) − α·log π(a′|s′)]<br>
+        <strong>Actor loss:</strong> α·log π(a|s) − min(Q1, Q2)&nbsp;&nbsp;&nbsp;<strong>α loss:</strong> −α·(log π + target entropy)</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card primary-container">
+        <h2>Written from scratch</h2>
+        <p>PyTorch only, no RL library. TD3 was also implemented as a second baseline.</p>
+      </div>
+      <div class="card">
+        <h2>Default settings</h2>
+        <p>lr 3e-4 · γ 0.99 · batch 256 · 10k random warm-up steps · 1 update per step</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>CS-368 · Teaching a Hopper to Hop</span><span class="page">5</span></div>
+</section>
+
+<!-- 6. implementation details -->
+<section class="slide">
+  <div class="eyebrow">Implementation</div>
+  <h1>Details that turned out to matter</h1>
+  <div class="content">
+    <div class="col">
+      <div class="card primary"><h2>Time limit ≠ falling</h2><p>Only real falls are stored as terminal. At the 1000-step limit we still bootstrap from the next state.</p></div>
+      <div class="card"><h2>tanh correction</h2><p>The log-probability is corrected for squashing: −Σ log(1 − tanh²(u)).</p></div>
+    </div>
+    <div class="col">
+      <div class="card tertiary"><h2>Optional obs. normalisation</h2><p>Running mean/std; raw states in the buffer, normalised at sampling, so stored data never goes stale.</p></div>
+      <div class="card"><h2>Logging & checkpoints</h2><p>CSV for every episode, an evaluation every 5k steps and losses per 1k updates; we keep the best and final weights.</p></div>
+    </div>
+    <div class="col">
+      <div class="card coral"><h2>Parallel experiments</h2><p>Each run uses one CPU thread (faster than MPS for small nets). We ran 9 runs at once on an M2 Pro.</p></div>
+      <div class="card amber"><h2>27 runs · ~9 CPU-hours</h2><p>3 seeds for SAC and TD3, 2 seeds × 8 sweep settings, plus Walker2d, domain randomisation and a time-limit ablation.</p></div>
+    </div>
+  </div>
+  <div class="footer"><span>CS-368 · Teaching a Hopper to Hop</span><span class="page">6</span></div>
+</section>
+
+<!-- 7. learning curves -->
+<section class="slide">
+  <div class="eyebrow">Results · Convergence</div>
+  <h1>SAC learns to hop in ~130k steps, with all 3 seeds reaching 3000</h1>
+  <div class="content">
+    <div class="figure" style="flex:2.3"><img src="../figures/fig1_learning_curves.svg" alt=""></div>
+    <div class="col">
+      <div class="card primary"><div class="big-number">128k</div><div class="big-label">steps to a return of 2000 (3/3 seeds)</div></div>
+      <div class="card"><p style="margin:0"><strong>3 phases:</strong> stand & lean (≤ 60k), discover hopping (80–200k), refine (200k+).</p></div>
+      <div class="card coral"><p style="margin:0"><strong>TD3:</strong> only 1 of 3 seeds reached 3000; one never left the local optimum.</p></div>
+    </div>
+  </div>
+  <div class="footer"><span>CS-368 · Teaching a Hopper to Hop</span><span class="page">7</span></div>
+</section>
+
+<!-- 8. diagnostics -->
+<section class="slide">
+  <div class="eyebrow">Results · Stability</div>
+  <h1>What the losses tell us</h1>
+  <div class="figure" style="flex:none"><img src="../figures/fig3_sac_diagnostics.svg" alt=""></div>
+  <div class="content" style="margin-top:18px">
+    <div class="card" style="flex:1"><p style="margin:0">Critic loss <strong>spikes after warm-up</strong>, then slowly falls; it chases a moving target.</p></div>
+    <div class="card" style="flex:1"><p style="margin:0">Q values reach <strong>~250</strong>, below the ~330 upper bound, so <strong>no runaway overestimation</strong>.</p></div>
+    <div class="card tertiary" style="flex:1"><p style="margin:0">α falls 0.2 → 0.05 while entropy <strong>locks onto −3</strong>, so auto-tuning works.</p></div>
+    <div class="card coral" style="flex:1"><p style="margin:0"><strong>Sudden drops</strong> in return still happen (12 in the second half) but recover within 5–15k steps.</p></div>
+  </div>
+  <div class="footer"><span>CS-368 · Teaching a Hopper to Hop</span><span class="page">8</span></div>
+</section>
+
+<!-- 9. reward maximisation -->
+<section class="slide">
+  <div class="eyebrow">Results · Reward maximisation</div>
+  <h1>174× the random policy, 1.8× TD3</h1>
+  <div class="content">
+    <div class="col wide">
+      <div class="figure"><img src="../figures/fig6_final_comparison.svg" alt=""></div>
+      <p style="font-size:17px">Final policies, 50 test episodes each, no exploration noise. Dots are individual seeds.</p>
+    </div>
+    <div class="col">
+      <div class="card primary"><div class="big-number">3083</div><div class="big-label">SAC test return · 86% of episodes run the full 1000 steps</div></div>
+      <div class="card white">
+        <h2>vs. literature</h2>
+        <p>Papers report SAC ≈ 3000–3500 and TD3 ≈ 3564 on Hopper after <strong>1M</strong> steps. We get there with <strong>300k</strong>.</p>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>CS-368 · Teaching a Hopper to Hop</span><span class="page">9</span></div>
+</section>
+
+<!-- 10. sensitivity -->
+<section class="slide">
+  <div class="eyebrow">Results · Hyperparameter sensitivity</div>
+  <h1>γ and learning rate matter most; auto-α beats fixed α</h1>
+  <div class="content">
+    <div class="figure" style="flex:2.1"><img src="../figures/fig4_sensitivity.svg" alt=""></div>
+    <div class="col">
+      <div class="card coral"><h2>γ = 0.95 → stuck at 388</h2><p>Horizon too short to see why hopping pays off. γ = 0.999 stalls at 872.</p></div>
+      <div class="card primary-container"><h2>lr 1e-3 faster but noisy</h2><p>±801 between seeds vs ±200 at 3e-4. 1e-4 is far too slow.</p></div>
+      <div class="card tertiary"><h2>Auto-α wins</h2><p>Fixed 0.05 explores too little; fixed 0.2 is too random late on.</p></div>
+    </div>
+  </div>
+  <div class="footer"><span>CS-368 · Teaching a Hopper to Hop</span><span class="page">10</span></div>
+</section>
+
+<!-- 11. robustness -->
+<section class="slide">
+  <div class="eyebrow">Results · Robustness</div>
+  <h1>A high score doesn't mean a robust gait</h1>
+  <div class="figure" style="flex:none"><img src="../figures/fig5_robustness.svg" alt=""></div>
+  <div class="content" style="margin-top:18px">
+    <div class="card" style="flex:1"><p style="margin:0"><strong>Lighter body / weaker gravity:</strong> fine (still above 2600).</p></div>
+    <div class="card coral" style="flex:1"><p style="margin:0"><strong>Friction ±25%:</strong> loses about two-thirds of the return. The gait relies on exact foot grip.</p></div>
+    <div class="card tertiary" style="flex:1"><p style="margin:0"><strong>Domain randomisation:</strong> DR_SLIDE_PLACEHOLDER</p></div>
+  </div>
+  <div class="footer"><span>CS-368 · Teaching a Hopper to Hop</span><span class="page">11</span></div>
+</section>
+
+<!-- 12. scalability -->
+<section class="slide">
+  <div class="eyebrow">Results · Scalability</div>
+  <h1>Same code, same settings, a bigger robot: Walker2d</h1>
+  <div class="content">
+    <div class="col wide">
+      <div class="figure"><img src="../figures/fig7_walker_and_randomized.svg" alt=""></div>
+      <div class="figure" style="padding:10px"><img src="../figures/walker_filmstrip.png" alt=""></div>
+    </div>
+    <div class="col">
+      <div class="card primary"><div class="big-number">3534</div><div class="big-label">Walker2d test return (98% full episodes)</div></div>
+      <div class="card"><p style="margin:0">17-D state and 6 actuators instead of 11 and 3. <strong>Zero changes</strong> apart from the env name. Target entropy and network sizes scale automatically.</p></div>
+    </div>
+  </div>
+  <div class="footer"><span>CS-368 · Teaching a Hopper to Hop</span><span class="page">12</span></div>
+</section>
+
+<!-- 13. challenges -->
+<section class="slide">
+  <div class="eyebrow">Discussion</div>
+  <h1>Challenges and what we learned</h1>
+  <div class="content">
+    <div class="col">
+      <div class="card coral"><h2>Time-limit bug</h2><p>TIMEOUT_SLIDE_PLACEHOLDER</p></div>
+      <div class="card"><h2>Compute budget</h2><p>26 min per run, ~9 CPU-hours total, so one-at-a-time sweeps with 2 seeds.</p></div>
+    </div>
+    <div class="col">
+      <div class="card"><h2>Seed variance</h2><p>Some gaps (e.g. obs. normalisation) are within the noise. We report ± std everywhere.</p></div>
+      <div class="card amber"><h2>Our own pipeline</h2><p>Editing a running bash script launched duplicate runs into the same files. We spotted it from one strange curve and reran.</p></div>
+    </div>
+    <div class="col">
+      <div class="card primary"><h2>Key insight</h2><p>Entropy-driven exploration made learning <strong>reliable</strong>: every SAC seed escaped the local optimum, but one TD3 seed never did.</p></div>
+    </div>
+  </div>
+  <div class="footer"><span>CS-368 · Teaching a Hopper to Hop</span><span class="page">13</span></div>
+</section>
+
+<!-- 14. conclusion -->
+<section class="slide hero">
+  <svg class="shape" style="right:-120px; bottom:-140px" width="520" height="520" viewBox="0 0 200 200">
+    <path fill="#8A6CF0" d="M100,0 C120,0 128,14 144,18 C160,22 176,16 186,30 C196,44 186,60 190,76 C194,90 200,100 200,100 C200,110 194,116 190,128 C186,142 196,158 186,172 C174,186 158,178 144,182 C128,186 120,200 100,200 C82,200 72,186 56,182 C40,178 24,186 14,172 C4,158 14,142 10,126 C6,112 0,110 0,100 C0,90 6,86 10,74 C14,58 4,42 14,30 C24,16 40,22 56,18 C72,14 82,0 100,0 Z"/>
+  </svg>
+  <div class="eyebrow">Conclusion & future work</div>
+  <h1 style="font-size:56px">SAC solved Hopper reliably in 300k steps</h1>
+  <ul style="max-width:780px">
+    <li style="color:#fff">3083 test return: 174× random, 1.8× TD3, in line with published results at ⅓ of the budget</li>
+    <li style="color:#fff">γ and learning rate matter most; auto-tuned α removes a hard choice</li>
+    <li style="color:#fff">Robustness is the weak spot; domain randomisation helps</li>
+    <li style="color:#fff"><strong style="color:#fff">Next:</strong> 1M steps and more seeds, REDQ-style high update ratios, PPO comparison</li>
+  </ul>
+  <p style="margin-top:26px; font-size:30px; font-weight:600; color:#fff">Thank you! Questions?</p>
+  <div class="footer"><span>Code, logs, videos: see the submitted repository</span><span class="page">14</span></div>
+</section>
+
+
+</body>
+</html>

@@ -50,7 +50,7 @@ body { margin: 0; background: #DDD; }
 @media screen { .slide { margin: 0 auto 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.15); } }
 
 .slide .shape { position: absolute; pointer-events: none; z-index: 0; }
-.slide > *:not(.shape) { position: relative; z-index: 1; }
+.slide > *:not(.shape):not(.footer) { position: relative; z-index: 1; }
 
 .eyebrow {
   display: inline-block;

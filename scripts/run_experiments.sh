@@ -51,6 +51,11 @@ echo "$JOBS" | xargs -P "$PARALLEL_JOBS" -L 1 bash scripts/run_one.sh
 "$PYTHON" train.py --algo sac --seed 1 --total-steps 300000 --randomize-physics --run-name sac_randomized_seed1 > logs/sac_randomized_seed1.log 2>&1 &
 wait
 
+# ablation: what happens if the time limit is treated as a terminal state
+"$PYTHON" train.py --algo sac --seed 0 --total-steps 200000 --timeout-as-terminal --run-name sac_timeoutterminal_seed0 > logs/sac_timeoutterminal_seed0.log 2>&1 &
+"$PYTHON" train.py --algo sac --seed 1 --total-steps 200000 --timeout-as-terminal --run-name sac_timeoutterminal_seed1 > logs/sac_timeoutterminal_seed1.log 2>&1 &
+wait
+
 # evaluation, robustness tests and plots
 "$PYTHON" evaluate.py --episodes 50
 "$PYTHON" robustness.py --episodes 10 --workers 6
