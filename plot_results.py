@@ -145,7 +145,7 @@ def figure_training_episodes():
             smoothed = episodes["return"].rolling(20, min_periods=1).mean()
             ax.plot(episodes.step / 1000, episodes["return"], color=SERIES[i], alpha=0.12, lw=0.6)
             ax.plot(episodes.step / 1000, smoothed, color=SERIES[i], lw=1.8, label=f"seed {i}")
-        ax.set_title(f"{title}: training episode returns (20-episode moving average)", loc="left")
+        ax.set_title(f"{title}: training episode returns", loc="left")
         ax.set_xlabel("Environment steps (thousands)")
         ax.legend(loc="upper left")
     axes[0].set_ylabel("Episode return")
@@ -199,7 +199,7 @@ SENSITIVITY_GROUPS = [
 
 
 def figure_sensitivity():
-    fig, axes = plt.subplots(2, 4, figsize=(17, 7), layout="constrained")
+    fig, axes = plt.subplots(2, 3, figsize=(13, 6.6), layout="constrained")
     rows = []
     for ax, (group, settings) in zip(axes.flat, SENSITIVITY_GROUPS):
         other_colors = iter([COLORS["teal"], COLORS["td3"]])
@@ -223,10 +223,10 @@ def figure_sensitivity():
 
     # last panel: summary of every setting as a bar chart
     summary = pd.DataFrame(rows)
-    ax = axes.flat[6]
-    axes.flat[7].remove()  # the bar chart gets two cells
-    ax.remove()
-    ax = fig.add_subplot(2, 4, (7, 8))
+    save(fig, "fig4_sensitivity")
+
+    # separate figure: summary of every setting as a bar chart
+    fig, ax = plt.subplots(figsize=(6.2, 4.6))
     short_names = {"Learning rate": "lr", "Entropy temperature": "alpha", "Discount factor gamma": "gamma",
                    "Batch size": "batch", "Observation normalisation": "obs norm",
                    "Time-limit handling": "time-out"}
@@ -240,9 +240,8 @@ def figure_sensitivity():
     ax.set_yticklabels(labels, fontsize=8.5)
     ax.invert_yaxis()
     ax.grid(axis="y", visible=False)
-    ax.set_title("Final return (last 25k steps)", loc="left")
-    ax.set_xlabel("Return")
-    save(fig, "fig4_sensitivity")
+    ax.set_xlabel("Final return at 200k steps (± std over 2 seeds)")
+    save(fig, "fig4b_sensitivity_summary")
     summary.to_csv(os.path.join(RESULTS_DIR, "summary_sensitivity.csv"), index=False)
 
 

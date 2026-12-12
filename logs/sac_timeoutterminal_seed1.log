@@ -1,0 +1,43 @@
+/Users/bonevane/Documents/Classes/Reinforcement Learning/Semester Project/.venv/lib/python3.12/site-packages/gymnasium/envs/registration.py:511: DeprecationWarning: [33mWARN: The environment Hopper-v4 is out of date. You should consider upgrading to version `v5`.[0m
+  logger.deprecation(
+[sac_timeoutterminal_seed1] step    5000 | eval return     21.7 +-    0.1 | 10327 steps/s
+[sac_timeoutterminal_seed1] step   10000 | eval return     21.7 +-    0.1 | 10286 steps/s
+[sac_timeoutterminal_seed1] step   15000 | eval return    177.6 +-    3.7 |   730 steps/s
+[sac_timeoutterminal_seed1] step   20000 | eval return    290.7 +-    2.0 |   528 steps/s
+[sac_timeoutterminal_seed1] step   25000 | eval return    322.0 +-    8.5 |   449 steps/s
+[sac_timeoutterminal_seed1] step   30000 | eval return    307.3 +-   30.6 |   403 steps/s
+[sac_timeoutterminal_seed1] step   35000 | eval return    333.3 +-   24.6 |   372 steps/s
+[sac_timeoutterminal_seed1] step   40000 | eval return    327.1 +-    2.5 |   353 steps/s
+[sac_timeoutterminal_seed1] step   45000 | eval return    446.2 +-   20.7 |   348 steps/s
+[sac_timeoutterminal_seed1] step   50000 | eval return    618.8 +-   23.0 |   341 steps/s
+[sac_timeoutterminal_seed1] step   55000 | eval return    779.9 +-   38.9 |   334 steps/s
+[sac_timeoutterminal_seed1] step   60000 | eval return    566.7 +-   91.3 |   331 steps/s
+[sac_timeoutterminal_seed1] step   65000 | eval return    983.6 +-  122.0 |   328 steps/s
+[sac_timeoutterminal_seed1] step   70000 | eval return    965.8 +-  119.0 |   324 steps/s
+[sac_timeoutterminal_seed1] step   75000 | eval return    692.3 +-   15.9 |   321 steps/s
+[sac_timeoutterminal_seed1] step   80000 | eval return   1093.2 +-  143.4 |   320 steps/s
+[sac_timeoutterminal_seed1] step   85000 | eval return    787.4 +-   84.9 |   320 steps/s
+[sac_timeoutterminal_seed1] step   90000 | eval return    965.5 +-  176.1 |   317 steps/s
+[sac_timeoutterminal_seed1] step   95000 | eval return    701.1 +-   37.3 |   315 steps/s
+[sac_timeoutterminal_seed1] step  100000 | eval return    984.4 +-  292.5 |   313 steps/s
+[sac_timeoutterminal_seed1] step  105000 | eval return   1171.7 +-  382.5 |   311 steps/s
+[sac_timeoutterminal_seed1] step  110000 | eval return   1196.1 +-  214.1 |   310 steps/s
+[sac_timeoutterminal_seed1] step  115000 | eval return   1976.6 +-  692.9 |   308 steps/s
+[sac_timeoutterminal_seed1] step  120000 | eval return   2609.7 +-  525.3 |   305 steps/s
+[sac_timeoutterminal_seed1] step  125000 | eval return   1958.2 +-  807.5 |   302 steps/s
+[sac_timeoutterminal_seed1] step  130000 | eval return   1646.1 +- 1123.7 |   301 steps/s
+[sac_timeoutterminal_seed1] step  135000 | eval return   2480.8 +-  410.6 |   299 steps/s
+[sac_timeoutterminal_seed1] step  140000 | eval return   2348.9 +-  587.6 |   298 steps/s
+[sac_timeoutterminal_seed1] step  145000 | eval return   1929.6 +- 1047.9 |   297 steps/s
+[sac_timeoutterminal_seed1] step  150000 | eval return   1972.6 +-  626.0 |   296 steps/s
+[sac_timeoutterminal_seed1] step  155000 | eval return    760.8 +-   76.0 |   295 steps/s
+[sac_timeoutterminal_seed1] step  160000 | eval return   1876.6 +-  941.5 |   294 steps/s
+[sac_timeoutterminal_seed1] step  165000 | eval return    872.5 +-  149.7 |   294 steps/s
+[sac_timeoutterminal_seed1] step  170000 | eval return   1060.6 +-  324.2 |   294 steps/s
+[sac_timeoutterminal_seed1] step  175000 | eval return   1515.9 +-  818.2 |   292 steps/s
+[sac_timeoutterminal_seed1] step  180000 | eval return   1003.8 +-  160.4 |   292 steps/s
+[sac_timeoutterminal_seed1] step  185000 | eval return    931.0 +-   38.5 |   290 steps/s
+[sac_timeoutterminal_seed1] step  190000 | eval return   3105.9 +-   78.8 |   287 steps/s
+[sac_timeoutterminal_seed1] step  195000 | eval return    927.5 +-   16.5 |   285 steps/s
+[sac_timeoutterminal_seed1] step  200000 | eval return   2202.3 +-  812.8 |   286 steps/s
+done, best eval return 3105.9, took 11.7 min

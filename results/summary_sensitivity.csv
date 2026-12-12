@@ -12,3 +12,5 @@ Batch size,64,1652.1,576.2,2,152500.0
 Batch size,256 (default),2270.8,200.4,2,132500.0
 Observation normalisation,off (default),2270.8,200.4,2,132500.0
 Observation normalisation,running mean/std,2448.0,396.6,2,102500.0
+Time-limit handling,bootstrap at time-out (default),2270.8,200.4,2,132500.0
+Time-limit handling,time-out as terminal,1849.1,215.0,2,132500.0
