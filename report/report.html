@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Teaching a Hopper to Hop: Soft Actor-Critic on MuJoCo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500&display=block" rel="stylesheet">
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+
+<!-- clip path for the M3 "cookie" shape used behind section numbers -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <clipPath id="cookie" clipPathUnits="objectBoundingBox">
+      <path d="M0.5,0 C0.6,0 0.64,0.07 0.72,0.09 C0.8,0.11 0.88,0.08 0.93,0.15 C0.98,0.22 0.93,0.3 0.95,0.38 C0.97,0.45 1,0.5 1,0.5 C1,0.55 0.97,0.58 0.95,0.64 C0.93,0.71 0.98,0.79 0.93,0.86 C0.87,0.93 0.79,0.89 0.72,0.91 C0.64,0.93 0.6,1 0.5,1 C0.41,1 0.36,0.93 0.28,0.91 C0.2,0.89 0.12,0.93 0.07,0.86 C0.02,0.79 0.07,0.71 0.05,0.63 C0.03,0.56 0,0.55 0,0.5 C0,0.45 0.03,0.43 0.05,0.37 C0.07,0.29 0.02,0.21 0.07,0.15 C0.12,0.08 0.2,0.11 0.28,0.09 C0.36,0.07 0.41,0 0.5,0 Z"/>
+    </clipPath>
+  </defs>
+</svg>
+
+<header class="cover">
+  <!-- decorative expressive shapes -->
+  <svg class="shape" style="right:-40px; top:-50px" width="260" height="260" viewBox="0 0 200 200">
+    <path fill="#8A6CF0" d="M100,0 C120,0 128,14 144,18 C160,22 176,16 186,30 C196,44 186,60 190,76 C194,90 200,100 200,100 C200,110 194,116 190,128 C186,142 196,158 186,172 C174,186 158,178 144,182 C128,186 120,200 100,200 C82,200 72,186 56,182 C40,178 24,186 14,172 C4,158 14,142 10,126 C6,112 0,110 0,100 C0,90 6,86 10,74 C14,58 4,42 14,30 C24,16 40,22 56,18 C72,14 82,0 100,0 Z"/>
+  </svg>
+  <svg class="shape" style="right:120px; bottom:-70px" width="120" height="120" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="50" fill="#E9DDFF" opacity="0.9"/>
+  </svg>
+  <svg class="shape" style="right:40px; bottom:26px" width="64" height="64" viewBox="0 0 100 100">
+    <rect x="10" y="10" width="80" height="80" rx="26" fill="#FFDBD0" transform="rotate(18 50 50)"/>
+  </svg>
+
+  <div class="kicker">CS-368 Reinforcement Learning · Semester Project</div>
+  <h1>Teaching a Hopper to Hop with Soft Actor-Critic</h1>
+  <div class="subtitle">Solving the MuJoCo Hopper-v4 control task with a from-scratch SAC agent, and checking how fast, how stable and how robust it really is.</div>
+  <div class="meta">
+    <span>Member 1 (name, CMS ID)</span>
+    <span>Member 2 (name, CMS ID)</span>
+    <span>Instructor: Dr. Zuhair Zafar</span>
+    <span>SEECS, NUST · December 2026</span>
+  </div>
+</header>
+
+<div class="abstract">
+  <span class="label">Abstract.</span>
+  ABSTRACT_PLACEHOLDER
+</div>
+
+<h2><span class="num">1</span>Introduction</h2>
+<p>
+  Getting a legged robot to move is one of those problems that sounds simple and isn't. There is no
+  label telling the robot what the "right" torque is at each moment; it only finds out much later whether a
+  sequence of actions moved it forward or made it fall on its face. That delayed, trial-and-error signal is exactly
+  the setting reinforcement learning (RL) was made for, and continuous control benchmarks built on the MuJoCo
+  physics engine [5] have become the standard way to test RL algorithms on it.
+</p>
+<p>
+  In this project we pick the <strong>Hopper</strong> environment from Gymnasium [4] and train an agent to hop
+  forward as fast as possible without falling. Our main algorithm is <strong>Soft Actor-Critic (SAC)</strong>
+  [1, 2], an off-policy actor-critic method that adds an entropy bonus to the reward. We implemented SAC ourselves
+  in PyTorch (no RL library), along with <strong>TD3</strong> [3] as a second actor-critic baseline and a random
+  policy as a lower bound. Beyond simply getting a high score, we wanted to understand the agent: how quickly and
+  smoothly it converges, how sensitive it is to its hyperparameters, and whether the learned gait survives changes
+  to the robot's physics that it never saw in training.
+</p>
+<p><strong>Problem statement.</strong> Learn a policy that maps the Hopper's 11-dimensional state to 3 joint
+  torques and maximises the expected episodic return, using a limited budget of 300,000 environment steps per run
+  (about 25 minutes on a single CPU core), and then analyse its convergence, reward, sensitivity and robustness.</p>
+
+<h2><span class="num">2</span>Environment: Hopper-v4</h2>
+<div class="two-col wide-left">
+  <div>
+    <p>
+      The Hopper is a planar, one-legged robot made of four capsules: a torso, a thigh, a leg and a foot, connected
+      by three hinge joints. It can only move in the vertical x-z plane. Each step the agent applies a torque in
+      [-1, 1] to each of the three joints, and the simulator advances 4 physics substeps (0.008 s).
+    </p>
+    <ul class="tight">
+      <li><strong>Observation (11-D, continuous):</strong> torso height and angle, the three joint angles, and the
+        six matching velocities (forward and vertical speed, torso and joint angular velocities). The x position is
+        left out so the policy can't just memorise locations.</li>
+      <li><strong>Action (3-D, continuous):</strong> torques on the thigh, leg and foot hinges.</li>
+      <li><strong>Reward:</strong> <em>r</em> = forward velocity + 1 (healthy bonus) − 0.001·‖<em>a</em>‖².</li>
+      <li><strong>Termination:</strong> the episode ends early if the torso drops below 0.7 m, tilts more than
+        0.2 rad, or any state value leaves [-100, 100]. Otherwise it is truncated after 1000 steps.</li>
+    </ul>
+  </div>
+  <figure style="margin-top:0">
+    <img src="../figures/hopper_filmstrip.png" alt="Hopper filmstrip">
+    <figcaption><b>Figure 1.</b> Our trained SAC agent mid-hop (frames 0.1 s apart, final policy, seed 0).</figcaption>
+  </figure>
+</div>
+
+<h3>Why Hopper is a hard (and good) problem</h3>
+<p>
+  We considered all four suggested environments. Humanoid (376-D state, 17 actuators) would have needed millions of
+  steps, well beyond what we could run on laptops for a full sensitivity study. HalfCheetah never terminates, so it
+  doesn't test balance at all. Hopper sits in a sweet spot: it is small enough that we could afford 23 training runs,
+  but it is genuinely difficult for several reasons.
+</p>
+<ul class="tight">
+  <li><strong>Unstable dynamics.</strong> A one-legged robot is never statically stable. It has to stay in motion to
+    stay upright, so a small error in the torque at the wrong moment compounds over the next few steps into a fall.</li>
+  <li><strong>Early termination creates a trap.</strong> Every step alive is worth +1, so a common local optimum is to
+    stand still or lean forward slowly and collect the healthy bonus. Hopping fast is worth far more but is riskier,
+    so the agent needs exploration to discover it.</li>
+  <li><strong>Hybrid contact dynamics.</strong> The foot repeatedly hits and leaves the ground. These contact events
+    make the dynamics discontinuous, which is hard for a smooth value function to model.</li>
+  <li><strong>Continuous, coupled actions.</strong> The three torques have to be coordinated precisely. A discretised
+    action space would explode in size (even 11 bins per joint gives 1331 actions) and lose the fine control.</li>
+  <li><strong>Brittleness across seeds.</strong> Hopper is known in the literature for high variance between random
+    seeds, which makes it a good test of how stable an algorithm is, not just how high it scores.</li>
+</ul>
+
+<h2><span class="num">3</span>Algorithm choice and justification</h2>
+<p>
+  We went through the algorithm families from the handout and checked each against the challenges above.
+</p>
+<div class="table-card">
+  <div class="title"><b>Table 1.</b> How the candidate algorithms fit the Hopper problem.</div>
+  <table>
+    <tr><th style="width:21%">Method</th><th>Main issue for Hopper</th><th style="width:13%">Verdict</th></tr>
+    <tr><td>DQN / Double DQN</td><td>Need a discrete action set; the max over actions doesn't work in a continuous 3-D action space without coarse discretisation.</td><td>Not suitable</td></tr>
+    <tr><td>REINFORCE</td><td>On-policy and Monte-Carlo, so very high-variance gradients and every sample is used once. Far too sample hungry for our budget.</td><td>Too slow</td></tr>
+    <tr><td>A2C / PPO</td><td>Stable and simple, but on-policy, so typically needs around 1M+ steps to reach good Hopper scores.</td><td>Possible</td></tr>
+    <tr><td>DDPG / TD3</td><td>Off-policy and sample efficient. Deterministic policy relies on hand-tuned exploration noise; DDPG overestimates Q values, TD3 fixes this.</td><td>Strong baseline</td></tr>
+    <tr class="highlight"><td>SAC</td><td>Off-policy (reuses data), stochastic policy with built-in entropy-driven exploration, twin critics against overestimation, temperature tuned automatically.</td><td>Chosen</td></tr>
+  </table>
+</div>
+<p>
+  SAC's strengths line up well with what makes Hopper hard. The <strong>entropy bonus</strong> keeps the policy from
+  collapsing early onto the "stand still and collect +1" local optimum, because a policy that keeps some randomness
+  keeps trying new gaits. Being <strong>off-policy</strong> with a large replay buffer means every expensive
+  simulator step is reused hundreds of times, which matters with only 300k steps. The <strong>clipped double-Q
+  trick</strong> stops the critic from becoming over-optimistic about risky states near a fall, and the
+  <strong>automatic temperature tuning</strong> removes what used to be SAC's most sensitive hyperparameter.
+  Finally, a stochastic policy is naturally a bit more tolerant of noise, which we expected to help in the
+  robustness tests. We implemented TD3 too, partly as a sanity check of our training code and partly to see
+  whether SAC's extra machinery actually pays off on this task.
+</p>
+
+<h2><span class="num">4</span>Methodology</h2>
+<h3>4.1 Soft Actor-Critic</h3>
+<p>
+  SAC maximises the usual return plus the entropy of the policy at each visited state, weighted by a temperature α:
+</p>
+<div class="equation"><em>J</em>(π) = Σ<sub><em>t</em></sub> 𝔼 [ <em>r</em>(<em>s<sub>t</sub></em>, <em>a<sub>t</sub></em>) + α · ℋ(π(·|<em>s<sub>t</sub></em>)) ]</div>
+<p>
+  We follow the second SAC paper [2]: two Q networks <em>Q</em><sub>θ1</sub>, <em>Q</em><sub>θ2</sub> with slowly
+  updated target copies, a Gaussian policy π<sub>φ</sub> whose samples are squashed by tanh, and a learned α.
+  For a batch from the replay buffer the critics regress onto the soft Bellman target
+</p>
+<div class="equation"><em>y</em> = <em>r</em> + γ (1 − <em>d</em>) [ min<sub><em>i</em></sub> <em>Q</em><sub>θ<em>i</em>,target</sub>(<em>s</em>′, <em>a</em>′) − α log π<sub>φ</sub>(<em>a</em>′|<em>s</em>′) ],&nbsp;&nbsp; <em>a</em>′ ~ π<sub>φ</sub>(·|<em>s</em>′)</div>
+<p>
+  The actor minimises 𝔼[α log π<sub>φ</sub>(<em>a</em>|<em>s</em>) − min<sub><em>i</em></sub> <em>Q</em><sub>θ<em>i</em></sub>(<em>s</em>, <em>a</em>)]
+  using the reparameterisation trick, and α minimises −α 𝔼[log π(<em>a</em>|<em>s</em>) + ℋ<sub>target</sub>] with target entropy
+  ℋ<sub>target</sub> = −dim(<em>A</em>) = −3. Target networks track the critics with Polyak averaging,
+  θ<sub>target</sub> ← τθ + (1 − τ)θ<sub>target</sub>.
+</p>
+
+<div class="pseudocode">
+  <div class="title">Algorithm 1 · SAC as implemented in <code>src/sac.py</code> and <code>train.py</code></div>
+  <ol>
+    <li>Initialise actor π<sub>φ</sub>, critics <em>Q</em><sub>θ1</sub>, <em>Q</em><sub>θ2</sub>, target copies θ<sub><em>i</em>,target</sub> ← θ<sub><em>i</em></sub>, log α ← log 0.2, empty buffer 𝒟 (capacity 10<sup>6</sup>)</li>
+    <li><span class="kw">for</span> step = 1 … 300,000 <span class="kw">do</span>
+      <ol>
+        <li><span class="kw">if</span> step ≤ 10,000: <em>a</em> ← uniform random action, <span class="kw">else</span> <em>a</em> ~ π<sub>φ</sub>(·|<em>s</em>)</li>
+        <li>Step the env, get <em>r</em>, <em>s</em>′, <em>terminated</em>, <em>truncated</em>; store (<em>s</em>, <em>a</em>, <em>r</em>, <em>s</em>′, <em>d</em> = <em>terminated</em>) in 𝒟. If the episode ended, reset.</li>
+        <li><span class="kw">if</span> step &gt; 10,000: sample a batch of 256 from 𝒟 and
+          update critics on <em>y</em>, then the actor, then α, then soft-update the targets with τ = 0.005</li>
+        <li><span class="kw">every</span> 5,000 steps: run 10 deterministic test episodes (action = tanh(mean)), log the return, keep the best checkpoint</li>
+      </ol>
+    </li>
+  </ol>
+</div>
+
+<h3>4.2 Network architecture</h3>
+<p>
+  All networks are MLPs with two hidden layers of 256 ReLU units. Each critic takes the concatenated state and
+  action (14 inputs) and outputs one Q value. The actor outputs a mean and a log standard deviation for each of the
+  3 joints, with the log-std clamped to [-20, 2]. Sampled actions go through tanh, and the log-probability is
+  corrected by −Σ log(1 − tanh²(<em>u</em>)) so it stays a valid density after squashing. TD3 uses the same critic
+  architecture with a deterministic tanh actor.
+</p>
+
+<h3>4.3 Handling the environment</h3>
+<ul class="tight">
+  <li><strong>Termination vs. truncation.</strong> Only real falls are stored as terminal (<em>d</em> = 1). When the
+    1000-step time limit cuts an episode we still bootstrap from <em>s</em>′. Treating time-outs as terminal is a
+    classic bug; on Hopper it teaches the agent that the best states, which always end by time-out, are worth zero.</li>
+  <li><strong>Random warm-up.</strong> The first 10k steps use uniform random actions so the critics see a broad
+    spread of states before the policy starts steering data collection.</li>
+  <li><strong>Observation normalisation (optional).</strong> A running mean/std (Welford) normaliser with
+    clipping at ±10. The buffer keeps raw states and normalises when sampling, so stored data never goes stale. We
+    tested it as an ablation (Section 5.3).</li>
+  <li><strong>No reward shaping.</strong> We kept the default reward so our scores are directly comparable with the
+    Gymnasium documentation and published results; SAC's automatic α makes it fairly insensitive to reward scale.</li>
+</ul>
+
+<h3>4.4 Training pipeline and hyperparameters</h3>
+METHOD_TABLE_PLACEHOLDER
+
+</body>
+</html>
