@@ -204,7 +204,7 @@
 <!-- 10. sensitivity -->
 <section class="slide">
   <div class="eyebrow">Results · Hyperparameter sensitivity</div>
-  <h1>γ and learning rate matter most; auto-α beats fixed α</h1>
+  <h1>γ and learning rate matter most</h1>
   <div class="content">
     <div class="figure" style="flex:2.1"><img src="../figures/fig4_sensitivity.svg" alt=""></div>
     <div class="col">
@@ -222,9 +222,9 @@
   <h1>A high score doesn't mean a robust gait</h1>
   <div class="figure" style="flex:none"><img src="../figures/fig5_robustness.svg" alt=""></div>
   <div class="content" style="margin-top:18px">
-    <div class="card" style="flex:1"><p style="margin:0"><strong>Lighter body / weaker gravity:</strong> fine (still above 2600).</p></div>
+    <div class="card" style="flex:1"><p style="margin:0"><strong>Lighter body / weaker gravity:</strong> fine (around 2600 or more).</p></div>
     <div class="card coral" style="flex:1"><p style="margin:0"><strong>Friction ±25%:</strong> loses about two-thirds of the return. The gait relies on exact foot grip.</p></div>
-    <div class="card tertiary" style="flex:1"><p style="margin:0"><strong>Domain randomisation:</strong> DR_SLIDE_PLACEHOLDER</p></div>
+    <div class="card tertiary" style="flex:1"><p style="margin:0"><strong>Domain randomisation:</strong> training with random mass and friction more than doubles the return at ±25% friction (816 → 2069), but the peak drops (2967 → 2193).</p></div>
   </div>
   <div class="footer"><span>CS-368 · Teaching a Hopper to Hop</span><span class="page">11</span></div>
 </section>
@@ -252,7 +252,7 @@
   <h1>Challenges and what we learned</h1>
   <div class="content">
     <div class="col">
-      <div class="card coral"><h2>Time-limit bug</h2><p>TIMEOUT_SLIDE_PLACEHOLDER</p></div>
+      <div class="card coral"><h2>Time-limit handling</h2><p>We ran the classic mistake (time-out = terminal) on purpose: 2271 → 1849. That is a smaller effect than we expected, but it goes in the expected direction.</p></div>
       <div class="card"><h2>Compute budget</h2><p>26 min per run, ~9 CPU-hours total, so one-at-a-time sweeps with 2 seeds.</p></div>
     </div>
     <div class="col">
