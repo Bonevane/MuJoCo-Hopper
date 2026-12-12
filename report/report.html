@@ -56,7 +56,7 @@
 <h2><span class="num">1</span>Introduction</h2>
 <p>
   Getting a legged robot to move is one of those problems that sounds simple and isn't. There is no
-  label telling the robot what the "right" torque is at each moment; it only finds out much later whether a
+  label telling the robot what the "right" torque is at each moment. It only finds out much later whether a
   sequence of actions moved it forward or made it fall on its face. That delayed, trial-and-error signal is exactly
   the setting reinforcement learning (RL) was made for, and continuous control benchmarks built on the MuJoCo
   physics engine [5] have become the standard way to test RL algorithms on it.
@@ -127,10 +127,10 @@
   <div class="title"><b>Table 1.</b> How the candidate algorithms fit the Hopper problem.</div>
   <table>
     <tr><th style="width:21%">Method</th><th>Main issue for Hopper</th><th style="width:13%">Verdict</th></tr>
-    <tr><td>DQN / Double DQN</td><td>Need a discrete action set; the max over actions doesn't work in a continuous 3-D action space without coarse discretisation.</td><td>Not suitable</td></tr>
+    <tr><td>DQN / Double DQN</td><td>Need a discrete action set, and the max over actions doesn't work in a continuous 3-D action space without coarse discretisation.</td><td>Not suitable</td></tr>
     <tr><td>REINFORCE</td><td>On-policy and Monte-Carlo, so very high-variance gradients and every sample is used once. Far too sample hungry for our budget.</td><td>Too slow</td></tr>
     <tr><td>A2C / PPO</td><td>Stable and simple, but on-policy, so typically needs around 1M+ steps to reach good Hopper scores.</td><td>Possible</td></tr>
-    <tr><td>DDPG / TD3</td><td>Off-policy and sample efficient. Deterministic policy relies on hand-tuned exploration noise; DDPG overestimates Q values, TD3 fixes this.</td><td>Strong baseline</td></tr>
+    <tr><td>DDPG / TD3</td><td>Off-policy and sample efficient. Deterministic policy relies on hand-tuned exploration noise. DDPG overestimates Q values, TD3 fixes this.</td><td>Strong baseline</td></tr>
     <tr class="highlight"><td>SAC</td><td>Off-policy (reuses data), stochastic policy with built-in entropy-driven exploration, twin critics against overestimation, temperature tuned automatically.</td><td>Chosen</td></tr>
   </table>
 </div>
@@ -172,7 +172,7 @@
     <li><span class="kw">for</span> step = 1 … 300,000 <span class="kw">do</span>
       <ol>
         <li><span class="kw">if</span> step ≤ 10,000: <em>a</em> ← uniform random action, <span class="kw">else</span> <em>a</em> ~ π<sub>φ</sub>(·|<em>s</em>)</li>
-        <li>Step the env, get <em>r</em>, <em>s</em>′, <em>terminated</em>, <em>truncated</em>; store (<em>s</em>, <em>a</em>, <em>r</em>, <em>s</em>′, <em>d</em> = <em>terminated</em>) in 𝒟. If the episode ended, reset.</li>
+        <li>Step the env, get <em>r</em>, <em>s</em>′, <em>terminated</em>, <em>truncated</em>, then store (<em>s</em>, <em>a</em>, <em>r</em>, <em>s</em>′, <em>d</em> = <em>terminated</em>) in 𝒟. If the episode ended, reset.</li>
         <li><span class="kw">if</span> step &gt; 10,000: sample a batch of 256 from 𝒟 and
           update critics on <em>y</em>, then the actor, then α, then soft-update the targets with τ = 0.005</li>
         <li><span class="kw">every</span> 5,000 steps: run 10 deterministic test episodes (action = tanh(mean)), log the return, keep the best checkpoint</li>
@@ -202,7 +202,7 @@
     clipping at ±10. The buffer keeps raw states and normalises when sampling, so stored data never goes stale. We
     tested it as an ablation (Section 5.3).</li>
   <li><strong>No reward shaping.</strong> We kept the default reward so our scores are directly comparable with the
-    Gymnasium documentation and published results; SAC's automatic α makes it fairly insensitive to reward scale.</li>
+    Gymnasium documentation and published results, and SAC's automatic α makes it fairly insensitive to reward scale.</li>
 </ul>
 
 <h3>4.4 Training pipeline and hyperparameters</h3>
@@ -216,7 +216,7 @@
       than the M2 GPU via MPS, and let us run 9 runs at once with <code>scripts/run_experiments.sh</code>.
     </p>
     <p>
-      Our default hyperparameters (right) are the ones from the SAC paper [2]; we didn't tune them on purpose
+      Our default hyperparameters (right) are the ones from the SAC paper [2]. We didn't tune them on purpose
       before the sensitivity study, so the study tells us whether they were a good choice. The main SAC and TD3
       results use 3 seeds (0, 1, 2). For the sensitivity study we changed <em>one</em> setting at a time and
       trained 2 seeds for 200k steps, compared against the default runs cut at the same 200k steps. Together with the Walker2d run, the domain randomisation runs
@@ -267,7 +267,7 @@
   Figure 2 shows that learning happens in three fairly clear phases. For the first ~60k steps both algorithms
   sit at a return of 300–600: the agent has learned to stand and lean forward, which already collects most of the
   +1 healthy bonus for a while, but it still falls within a few hundred steps. Between roughly 80k and 200k steps SAC
-  breaks out of that plateau and discovers an actual hopping gait; this is where the return jumps from ~1000 to
+  breaks out of that plateau and discovers an actual hopping gait, and this is where the return jumps from ~1000 to
   ~3000. After 200k steps SAC's curve flattens around 3000–3300, which is close to the ceiling for a 1000-step
   episode at this speed. SAC first crossed a return of 1000 after 83k steps on average, 2000 after 128k and 3000
   after 178k, and all three seeds hit all three marks. TD3 was slower and much less reliable: two seeds passed
@@ -306,7 +306,7 @@
       individual seeds.</figcaption>
   </figure>
   <div class="table-card" style="margin-top:0">
-    <div class="title"><b>Table 3.</b> Final performance. "Last 25k" is the mean of the last five training-time evaluations;
+    <div class="title"><b>Table 3.</b> Final performance. "Last 25k" is the mean of the last five training-time evaluations, and
       "full episodes" is the share of test episodes that reached 1000 steps without a fall.</div>
     <table>
       <tr><th></th><th class="num">50-ep test</th><th class="num">Last 25k</th><th class="num">Full episodes</th></tr>
@@ -320,7 +320,7 @@
 </div>
 <p>
   SAC's final policies score about <strong>174 times</strong> the random policy and <strong>1.8 times</strong> TD3.
-  The random policy falls after about 22 steps, while two of the three SAC policies never fell in 50 test episodes;
+  The random policy falls after about 22 steps, while two of the three SAC policies never fell in 50 test episodes, but
   seed 1 fell in 42% of them, which is where most of SAC's spread comes from. Figure 2 shows SAC ahead of
   TD3 at every point after ~60k steps, not just at the end. TD3's average is pulled down by the stuck seed, but even
   its best seed (3244) is only on par with SAC's typical seed. TD3 was faster per step (16 vs 26 min per run) because it
@@ -334,10 +334,10 @@
 </p>
 <p>
   <strong>Comparison with the literature.</strong> Gymnasium registers a reward threshold of 3800 for Hopper,
-  which is quite demanding; the original papers report SAC at around 3000–3500 and TD3 at 3564 ± 115 on Hopper,
+  which is quite demanding. The original papers report SAC at around 3000–3500 and TD3 at 3564 ± 115 on Hopper,
   both after <em>one million</em> steps [2, 3]. Our SAC gets to 3083 with less than a third of that budget, so it
   is in line with published results. Our TD3 is clearly below its published number, which we put down to the
-  shorter budget and the large seed variance (one seed at 3244 matches the paper; one seed failed completely).
+  shorter budget and the large seed variance (one seed at 3244 matches the paper, while one seed failed completely).
 </p>
 
 <h3>5.3 Hyperparameter sensitivity</h3>
@@ -357,11 +357,11 @@
     between seeds (± 801 vs ± 200), so it trades stability for speed.</li>
   <li><strong>Entropy temperature:</strong> auto-tuning beat both fixed values. Fixed α = 0.05 explores too little
     (1522), and fixed α = 0.2 is too random late in training, which shows up as a very large spread (2033 ± 1129).
-    The learned α ends near 0.05 but starts high; neither fixed value captures that schedule.</li>
+    The learned α ends near 0.05 but starts high, and neither fixed value captures that schedule.</li>
   <li><strong>Batch size 64</strong> was noisier and lower (1652) than 256. Smaller batches give noisier gradient
     estimates and the critic overfits to fewer samples.</li>
   <li><strong>Time-limit handling (ablation):</strong> storing time-outs as terminal gave 1849 ± 215 instead of
-    2271 ± 200. That is smaller than we expected; with γ = 0.99 the wrong targets mostly affect the last ~100 steps before
+    2271 ± 200. That is smaller than we expected. With γ = 0.99 the wrong targets mostly affect the last ~100 steps before
     the limit.</li>
   <li><strong>Observation normalisation</strong> helped a little (2448 vs 2271, 2000 reached at 103k vs 133k), but
     the gap is within the seed spread. Hopper's states are already roughly on the same scale, so it matters less
@@ -457,7 +457,7 @@
   <strong>3083</strong> in 300k steps, which is about 174× a random policy and 1.8× our own TD3. SAC converged
   faster and far more reliably than TD3 (3/3 seeds vs 1/3 reaching 3000). Our main takeaways: (1) on unstable,
   early-terminating tasks, entropy-regularised exploration and automatic temperature tuning are what make learning
-  reliable; (2) the discount factor and learning rate matter much more than batch size or normalisation; (3) small implementation details like time-limit handling are worth getting right, even though the effect was modest here; and (4) a good score in the
+  reliable, (2) the discount factor and learning rate matter much more than batch size or normalisation, (3) small implementation details like time-limit handling are worth getting right, even though the effect was modest here, and (4) a good score in the
   training environment says little about robustness, since friction changes of ±25% cut the return by two-thirds,
   something domain randomisation partly fixes. The same code solved Walker2d-v4 without changes, so the
   implementation carries over to larger problems.

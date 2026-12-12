@@ -26,7 +26,7 @@ Domain randomisation (random mass ×0.75–1.25 and friction ×0.7–1.3 every e
 than doubles the return when friction or mass is off by 25%. See Section 5.4 of the report.
 
 All Hopper runs use 300k environment steps. SAC passed a return of 2000 after 128k steps on average (all seeds),
-TD3 after 185k (2 of 3 seeds). Figures are in `figures/`; the full analysis is in `report/report.pdf`.
+TD3 after 185k (2 of 3 seeds). Figures are in `figures/` and the full analysis is in `report/report.pdf`.
 
 ![learning curves](figures/fig1_learning_curves.png)
 
@@ -48,13 +48,13 @@ TD3 after 185k (2 of 3 seeds). Figures are in `figures/`; the full analysis is i
 ├── scripts/
 │   ├── run_experiments.sh every training run from the report (runs in parallel)
 │   ├── run_one.sh         helper used by the script above
-│   └── build_docs.sh      turns report/ and slides/ html into pdf with headless Chrome
+│   └── build_docs.sh      turns the report html into pdf with headless Chrome
 ├── results/               csv logs of every run + summary tables (already included)
 ├── models/                trained weights (final and best checkpoint of the main runs)
 ├── figures/               all plots (svg + png)
 ├── videos/                mp4s of the trained SAC agents (and the stuck TD3 seed)
-├── report/                report source (html) and report.pdf
-└── slides/                presentation source (html) and slides.pdf
+├── report/                report source (html), report.pdf and report.docx (Word version)
+└── slides/                slides.pptx (PowerPoint) and slides.pdf
 ```
 
 ## Setup
@@ -69,7 +69,7 @@ pip install -r requirements.txt
 
 `gymnasium[mujoco]` pulls in the official `mujoco` bindings, so there is no separate MuJoCo install.
 You will see a deprecation warning saying `Hopper-v4` is out of date. We kept v4 because it is the version named
-in the project handout; `export PYTHONWARNINGS=ignore` hides the warning.
+in the project handout. `export PYTHONWARNINGS=ignore` hides the warning.
 
 ## Reproducing our results
 
@@ -113,7 +113,7 @@ python evaluate.py --models models/sac_main_seed0_final.pt --video videos/sac_ho
 
 Since the csv logs and trained models are already in the repo, you can skip straight to step 3 or 4.
 
-**5. Rebuild the report and slides** (needs Google Chrome and the Google Sans font):
+**5. Rebuild the report pdf** (needs Google Chrome and the Google Sans font). The slides are a normal PowerPoint file, export them to pdf from PowerPoint:
 
 ```bash
 bash scripts/build_docs.sh
@@ -126,7 +126,7 @@ bash scripts/build_docs.sh
   is not terminal. We also ran the wrong version as an ablation (`--timeout-as-terminal`): it lowered the return after
   200k steps from 2271 to 1849 (2 seeds), a smaller effect than we expected but in the expected direction.
 - **Warm-up.** The first 10,000 steps use uniformly random actions to fill the buffer before any updates.
-- **Tanh squashing.** SAC samples from a Gaussian and squashes with `tanh`; the log-probability includes the
+- **Tanh squashing.** SAC samples from a Gaussian and squashes with `tanh`, and the log-probability includes the
   `log(1 - tanh(u)^2)` correction from the SAC paper.
 - **Entropy temperature.** `alpha` is learned (in log space) towards a target entropy of `-action_dim = -3`.
 - **Observation normalisation** is optional (`--normalize-observations`). Raw observations go in the buffer and
