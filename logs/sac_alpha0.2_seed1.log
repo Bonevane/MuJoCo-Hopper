@@ -1,0 +1,43 @@
+/Users/bonevane/Documents/Classes/Reinforcement Learning/Semester Project/.venv/lib/python3.12/site-packages/gymnasium/envs/registration.py:511: DeprecationWarning: [33mWARN: The environment Hopper-v4 is out of date. You should consider upgrading to version `v5`.[0m
+  logger.deprecation(
+[sac_alpha0.2_seed1] step    5000 | eval return     21.7 +-    0.1 |  4503 steps/s
+[sac_alpha0.2_seed1] step   10000 | eval return     21.7 +-    0.1 |  5229 steps/s
+[sac_alpha0.2_seed1] step   15000 | eval return    353.9 +-    2.5 |   618 steps/s
+[sac_alpha0.2_seed1] step   20000 | eval return    301.8 +-    3.1 |   422 steps/s
+[sac_alpha0.2_seed1] step   25000 | eval return    347.9 +-    3.6 |   355 steps/s
+[sac_alpha0.2_seed1] step   30000 | eval return    383.9 +-    3.3 |   323 steps/s
+[sac_alpha0.2_seed1] step   35000 | eval return    315.4 +-    0.9 |   304 steps/s
+[sac_alpha0.2_seed1] step   40000 | eval return    309.8 +-   16.5 |   288 steps/s
+[sac_alpha0.2_seed1] step   45000 | eval return    317.0 +-  155.9 |   276 steps/s
+[sac_alpha0.2_seed1] step   50000 | eval return    325.9 +-    3.1 |   269 steps/s
+[sac_alpha0.2_seed1] step   55000 | eval return    346.5 +-    3.2 |   263 steps/s
+[sac_alpha0.2_seed1] step   60000 | eval return    321.5 +-    1.9 |   260 steps/s
+[sac_alpha0.2_seed1] step   65000 | eval return    354.0 +-   12.2 |   255 steps/s
+[sac_alpha0.2_seed1] step   70000 | eval return    610.9 +-  105.1 |   244 steps/s
+[sac_alpha0.2_seed1] step   75000 | eval return    399.0 +-    4.2 |   236 steps/s
+[sac_alpha0.2_seed1] step   80000 | eval return    494.8 +-   65.5 |   233 steps/s
+[sac_alpha0.2_seed1] step   85000 | eval return    644.2 +-   28.2 |   231 steps/s
+[sac_alpha0.2_seed1] step   90000 | eval return    825.3 +-   19.0 |   228 steps/s
+[sac_alpha0.2_seed1] step   95000 | eval return    753.6 +-   14.8 |   227 steps/s
+[sac_alpha0.2_seed1] step  100000 | eval return    792.9 +-    7.0 |   222 steps/s
+[sac_alpha0.2_seed1] step  105000 | eval return    692.6 +-  474.7 |   218 steps/s
+[sac_alpha0.2_seed1] step  110000 | eval return    813.3 +-   19.4 |   215 steps/s
+[sac_alpha0.2_seed1] step  115000 | eval return   1353.6 +-  301.9 |   212 steps/s
+[sac_alpha0.2_seed1] step  120000 | eval return    952.5 +-   66.9 |   210 steps/s
+[sac_alpha0.2_seed1] step  125000 | eval return   1247.2 +-  156.1 |   209 steps/s
+[sac_alpha0.2_seed1] step  130000 | eval return    751.7 +-   19.1 |   208 steps/s
+[sac_alpha0.2_seed1] step  135000 | eval return    925.1 +-   11.6 |   208 steps/s
+[sac_alpha0.2_seed1] step  140000 | eval return    877.6 +-   24.4 |   208 steps/s
+[sac_alpha0.2_seed1] step  145000 | eval return   2731.1 +-   99.9 |   207 steps/s
+[sac_alpha0.2_seed1] step  150000 | eval return   1404.9 +-   76.6 |   206 steps/s
+[sac_alpha0.2_seed1] step  155000 | eval return   2849.4 +-  100.9 |   206 steps/s
+[sac_alpha0.2_seed1] step  160000 | eval return   3080.0 +-   17.3 |   205 steps/s
+[sac_alpha0.2_seed1] step  165000 | eval return   1358.6 +-   15.3 |   204 steps/s
+[sac_alpha0.2_seed1] step  170000 | eval return   2521.3 +-  387.7 |   203 steps/s
+[sac_alpha0.2_seed1] step  175000 | eval return   3232.3 +-    5.7 |   203 steps/s
+[sac_alpha0.2_seed1] step  180000 | eval return   3127.7 +-  247.0 |   202 steps/s
+[sac_alpha0.2_seed1] step  185000 | eval return   3297.7 +-    6.9 |   202 steps/s
+[sac_alpha0.2_seed1] step  190000 | eval return   2886.0 +-  329.3 |   201 steps/s
+[sac_alpha0.2_seed1] step  195000 | eval return   3234.3 +-    5.8 |   201 steps/s
+[sac_alpha0.2_seed1] step  200000 | eval return   3266.2 +-    3.2 |   200 steps/s
+done, best eval return 3297.7, took 16.6 min

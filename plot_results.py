@@ -32,7 +32,7 @@ COLORS = {
     "amber": "#E8A100",
     "pink": "#C2185B",
 }
-SERIES = [COLORS["sac"], COLORS["teal"], COLORS["td3"], COLORS["amber"], COLORS["pink"]]
+SERIES = [COLORS["sac"], COLORS["teal"], COLORS["amber"], COLORS["pink"]]
 
 plt.rcParams.update({
     "font.family": "Google Sans",
@@ -69,8 +69,8 @@ def load_evaluations(prefix, max_step=None):
     frames = []
     for run_dir in sorted(glob.glob(os.path.join(RESULTS_DIR, f"{prefix}_seed*"))):
         path = os.path.join(run_dir, "evaluations.csv")
-        if not os.path.exists(path):
-            continue
+        if not os.path.exists(path) or os.path.getsize(path) == 0:
+            continue  # run hasn't started logging yet
         df = pd.read_csv(path)
         if max_step is not None:
             df = df[df.step <= max_step]
@@ -174,6 +174,7 @@ def figure_sac_diagnostics():
                         lw=1.1, alpha=0.6, ls="--", label="TD3" if i == 0 else None)
         if column == "entropy":
             ax.axhline(-3, color=COLORS["random"], ls=":", lw=1.4, label="target entropy (-3)")
+            ax.set_ylim(-3.6, 0.5)  # the first few thousand steps start way higher, cut them off
         if log_scale:
             ax.set_yscale("log")
         ax.set_title(title, loc="left", fontsize=11.5)
@@ -196,7 +197,7 @@ SENSITIVITY_GROUPS = [
 
 
 def figure_sensitivity():
-    fig, axes = plt.subplots(2, 3, figsize=(13, 7))
+    fig, axes = plt.subplots(2, 3, figsize=(13, 7), layout="constrained")
     rows = []
     for ax, (group, settings) in zip(axes.flat, SENSITIVITY_GROUPS):
         other_colors = iter([COLORS["teal"], COLORS["td3"]])
@@ -235,7 +236,6 @@ def figure_sensitivity():
     ax.grid(axis="y", visible=False)
     ax.set_title("Final return (last 25k steps)", loc="left")
     ax.set_xlabel("Return")
-    fig.tight_layout()
     save(fig, "fig4_sensitivity")
     summary.to_csv(os.path.join(RESULTS_DIR, "summary_sensitivity.csv"), index=False)
 
@@ -255,21 +255,35 @@ def figure_robustness():
         print("no robustness.csv yet, skipping")
         return
     df = pd.read_csv(path)
-    fig, axes = plt.subplots(1, 5, figsize=(15, 3.2), sharey=True)
+    randomized_path = os.path.join(RESULTS_DIR, "robustness_randomized.csv")
+    if os.path.exists(randomized_path):
+        df = pd.concat([df, pd.read_csv(randomized_path)])
+    lines = [("sac", "SAC", COLORS["sac"]), ("td3", "TD3", COLORS["td3"]),
+             ("sac_randomized", "SAC + domain randomisation", COLORS["teal"])]
+
+    fig, axes = plt.subplots(1, 5, figsize=(15, 3.3), sharey=True)
     for ax, (perturbation, label) in zip(axes, PERTURBATION_LABELS.items()):
         part = df[df.perturbation == perturbation]
-        for algo, name in (("sac", "SAC"), ("td3", "TD3")):
+        for algo, name, color in lines:
             grouped = part[part.algo == algo].groupby("value").mean_return
+            if grouped.ngroups == 0:
+                continue
             mean, std = grouped.mean(), grouped.std()
-            ax.plot(mean.index, mean.values, "o-", color=COLORS[algo], lw=2, ms=5, label=name)
-            ax.fill_between(mean.index, mean - std, mean + std, color=COLORS[algo], alpha=0.15, lw=0)
+            ax.plot(mean.index, mean.values, "o-", color=color, lw=2, ms=4.5, label=name)
+            ax.fill_between(mean.index, mean - std, mean + std, color=color, alpha=0.13, lw=0)
         default = 0.0 if "noise" in perturbation else 1.0
         ax.axvline(default, color=COLORS["random"], ls=":", lw=1.2)
         ax.set_xlabel(label)
-    axes[0].set_ylabel("Return (10 episodes x 3 seeds)")
-    axes[0].legend(loc="lower left")
+    axes[0].set_ylabel("Return (mean over seeds)")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.07))
     fig.tight_layout()
     save(fig, "fig5_robustness")
+
+    # small table for the report: average return in each perturbation family
+    table = df.groupby(["perturbation", "algo"]).mean_return.mean().unstack().round(0)
+    table.to_csv(os.path.join(RESULTS_DIR, "summary_robustness.csv"))
+    print(table.to_string())
 
 
 def figure_final_comparison():
@@ -301,18 +315,30 @@ def figure_final_comparison():
     save(fig, "fig6_final_comparison")
 
 
-def figure_walker():
-    frames = load_evaluations("sac_walker2d")
-    if not frames:
-        return
-    fig, ax = plt.subplots(figsize=(5.5, 3.2))
-    ax.plot(frames[0].step / 1000, frames[0].mean_return, color=COLORS["teal"], lw=2)
-    ax.fill_between(frames[0].step / 1000, frames[0].mean_return - frames[0].std_return,
-                    frames[0].mean_return + frames[0].std_return, color=COLORS["teal"], alpha=0.18, lw=0)
-    ax.set_title("SAC on Walker2d-v4 (same hyperparameters)", loc="left")
+def figure_walker_and_randomized():
+    walker = load_evaluations("sac_walker2d")
+    randomized = load_evaluations("sac_randomized")
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.3))
+    ax = axes[0]
+    if walker:
+        frame = walker[0]
+        ax.plot(frame.step / 1000, frame.mean_return, color=COLORS["teal"], lw=2, label="SAC, seed 0")
+        ax.fill_between(frame.step / 1000, frame.mean_return - frame.std_return,
+                        frame.mean_return + frame.std_return, color=COLORS["teal"], alpha=0.18, lw=0)
+    ax.set_title("Scalability: SAC on Walker2d-v4 (same settings)", loc="left")
     ax.set_xlabel("Environment steps (thousands)")
     ax.set_ylabel("Evaluation return")
-    save(fig, "fig7_walker2d")
+    ax.legend(loc="upper left")
+
+    ax = axes[1]
+    plot_mean_band(ax, load_evaluations("sac_main")[:2], COLORS["sac"], "SAC (normal training)")
+    if randomized:
+        plot_mean_band(ax, randomized, COLORS["teal"], "SAC + domain randomisation")
+    ax.set_title("Hopper-v4: effect of domain randomisation (2 seeds)", loc="left")
+    ax.set_xlabel("Environment steps (thousands)")
+    ax.legend(loc="upper left")
+    fig.tight_layout()
+    save(fig, "fig7_walker_and_randomized")
 
 
 def summary_table():
@@ -345,5 +371,5 @@ if __name__ == "__main__":
     figure_sensitivity()
     figure_robustness()
     figure_final_comparison()
-    figure_walker()
+    figure_walker_and_randomized()
     summary_table()

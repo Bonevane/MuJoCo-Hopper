@@ -1,0 +1,5 @@
+/Users/bonevane/Documents/Classes/Reinforcement Learning/Semester Project/.venv/lib/python3.12/site-packages/gymnasium/envs/registration.py:511: DeprecationWarning: [33mWARN: The environment Hopper-v4 is out of date. You should consider upgrading to version `v5`.[0m
+  logger.deprecation(
+[sac_randomized_seed0] step    5000 | eval return     18.6 +-    0.2 | 11160 steps/s
+[sac_randomized_seed0] step   10000 | eval return     18.7 +-    0.3 | 11120 steps/s
+[sac_randomized_seed0] step   15000 | eval return    209.8 +-    1.0 |  1001 steps/s

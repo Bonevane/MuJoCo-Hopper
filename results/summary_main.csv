@@ -1,0 +1,4 @@
+algo,final_mean,final_std,best_mean,second_half_std,minutes,steps_to_1000,seeds_reached_1000,steps_to_2000,seeds_reached_2000,steps_to_3000,seeds_reached_3000
+SAC,2777.3,345.4,3281.5,741.6,26.1,83333.3,3.0,128333.3,3.0,178333.3,3.0
+TD3,1507.1,903.3,2283.8,553.4,15.7,165000.0,2.0,185000.0,2.0,155000.0,1.0
+Random,17.7,17.6,,,,,,,,,

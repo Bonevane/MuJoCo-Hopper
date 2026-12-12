@@ -1,0 +1,14 @@
+group,setting,final_mean,final_std,seeds,steps_to_2000
+Learning rate,1e-4,562.0,245.1,2,
+Learning rate,3e-4 (default),2270.8,200.4,2,132500.0
+Learning rate,1e-3,2507.5,801.3,2,102500.0
+Entropy temperature,auto-tuned (default),2270.8,200.4,2,132500.0
+Entropy temperature,fixed 0.05,1521.7,543.3,2,150000.0
+Entropy temperature,fixed 0.2,2033.0,1129.4,2,145000.0
+Discount factor gamma,0.95,387.5,12.5,2,
+Discount factor gamma,0.99 (default),2270.8,200.4,2,132500.0
+Discount factor gamma,0.999,872.2,95.1,2,
+Batch size,64,1652.1,576.2,2,152500.0
+Batch size,256 (default),2270.8,200.4,2,132500.0
+Observation normalisation,off (default),2270.8,200.4,2,132500.0
+Observation normalisation,running mean/std,2448.0,396.6,2,102500.0
