@@ -43,7 +43,8 @@ def record_video(agent, normalizer, env_id, path, seed=123, max_steps=1000):
 
     import gymnasium as gym
 
-    env = gym.make(env_id, render_mode="rgb_array", width=640, height=480)
+    # the "track" camera follows the robot, the default one stays put and the hopper runs off screen
+    env = gym.make(env_id, render_mode="rgb_array", width=640, height=480, camera_name="track")
     observation, _ = env.reset(seed=seed)
     frames = []
     for _ in range(max_steps):
@@ -59,13 +60,13 @@ def record_video(agent, normalizer, env_id, path, seed=123, max_steps=1000):
     return frames
 
 
-def save_filmstrip(frames, path, number_of_frames=8, start=40, gap=12):
+def save_filmstrip(frames, path, number_of_frames=7, start=400, gap=6):
     """Picks a few frames from the start of an episode and puts them side by side."""
     import imageio
 
     picked = [frames[min(start + i * gap, len(frames) - 1)] for i in range(number_of_frames)]
     # crop the sides a bit so the hopper fills more of each frame
-    cropped = [frame[60:-20, 140:-140] for frame in picked]
+    cropped = [frame[100:-40, 170:-170] for frame in picked]
     imageio.imwrite(path, np.concatenate(cropped, axis=1))
     print(f"saved filmstrip to {path}")
 

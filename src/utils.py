@@ -105,10 +105,35 @@ class PerturbedEnv(gym.Wrapper):
         return self._noisy(observation), reward, terminated, truncated, info
 
 
-def make_env(env_id, seed=None, **perturbation_kwargs):
+class PhysicsRandomizationWrapper(gym.Wrapper):
+    """
+    Domain randomisation for training: at every reset the body masses and the
+    friction are multiplied by a random factor. The idea is that a policy that
+    has seen many slightly different robots should cope better with a robot it
+    has never seen. We only use this in one extra experiment (Section 5.4).
+    """
+
+    def __init__(self, env, mass_range=(0.75, 1.25), friction_range=(0.7, 1.3)):
+        super().__init__(env)
+        model = env.unwrapped.model
+        self.original_mass = model.body_mass.copy()
+        self.original_friction = model.geom_friction[:, 0].copy()
+        self.mass_range = mass_range
+        self.friction_range = friction_range
+
+    def reset(self, **kwargs):
+        model = self.env.unwrapped.model
+        model.body_mass[:] = self.original_mass * np.random.uniform(*self.mass_range)
+        model.geom_friction[:, 0] = self.original_friction * np.random.uniform(*self.friction_range)
+        return self.env.reset(**kwargs)
+
+
+def make_env(env_id, seed=None, randomize_physics=False, **perturbation_kwargs):
     env = gym.make(env_id)
     if perturbation_kwargs:
         env = PerturbedEnv(env, **perturbation_kwargs)
+    if randomize_physics:
+        env = PhysicsRandomizationWrapper(env)
     if seed is not None:
         env.reset(seed=seed)
         env.action_space.seed(seed)

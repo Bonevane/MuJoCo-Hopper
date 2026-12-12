@@ -53,6 +53,8 @@ def parse_args():
     # environment handling
     parser.add_argument("--normalize-observations", action="store_true")
     parser.add_argument("--reward-scale", type=float, default=1.0)
+    parser.add_argument("--randomize-physics", action="store_true",
+                        help="domain randomisation: random mass and friction every episode (training env only)")
     # logging
     parser.add_argument("--eval-interval", type=int, default=5_000)
     parser.add_argument("--eval-episodes", type=int, default=10)
@@ -105,7 +107,7 @@ def main():
     with open(os.path.join(run_dir, "config.json"), "w") as f:
         json.dump(vars(args), f, indent=2)
 
-    env = make_env(args.env_id, seed=args.seed)
+    env = make_env(args.env_id, seed=args.seed, randomize_physics=args.randomize_physics)
     eval_env = make_env(args.env_id, seed=args.seed + 1000)
     observation_dim = env.observation_space.shape[0]
     action_dim = env.action_space.shape[0]

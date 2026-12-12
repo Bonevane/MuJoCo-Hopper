@@ -45,3 +45,14 @@ echo "$JOBS" | xargs -P "$PARALLEL_JOBS" -L 1 bash scripts/run_one.sh
 
 # random policy baseline (no training needed)
 "$PYTHON" random_baseline.py --episodes 100
+
+# extra experiment added later: SAC trained with domain randomisation (random mass + friction per episode)
+"$PYTHON" train.py --algo sac --seed 0 --total-steps 300000 --randomize-physics --run-name sac_randomized_seed0 > logs/sac_randomized_seed0.log 2>&1 &
+"$PYTHON" train.py --algo sac --seed 1 --total-steps 300000 --randomize-physics --run-name sac_randomized_seed1 > logs/sac_randomized_seed1.log 2>&1 &
+wait
+
+# evaluation, robustness tests and plots
+"$PYTHON" evaluate.py --episodes 50
+"$PYTHON" robustness.py --episodes 10 --workers 6
+"$PYTHON" robustness.py --episodes 10 --workers 2 --models "models/sac_randomized_seed*_final.pt" --output results/robustness_randomized.csv
+"$PYTHON" plot_results.py
