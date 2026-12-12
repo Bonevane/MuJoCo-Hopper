@@ -31,7 +31,7 @@
 
 @page {
   size: A4;
-  margin: 15mm 15mm 17mm 15mm;
+  margin: 13mm 14mm 15mm 14mm;
   @bottom-left {
     content: "CS-368 Reinforcement Learning · Semester Project";
     font-family: "Google Sans", sans-serif;
@@ -54,8 +54,8 @@
 
 html {
   font-family: "Google Sans", "Product Sans", system-ui, sans-serif;
-  font-size: 9.6pt;
-  line-height: 1.5;
+  font-size: 9.2pt;
+  line-height: 1.45;
   color: var(--on-surface);
   background: #FFFFFF;
   -webkit-print-color-adjust: exact;
@@ -90,7 +90,9 @@ code, .mono {
 .cover .shape {
   position: absolute;
   pointer-events: none;
+  z-index: 0;
 }
+.cover > *:not(.shape) { position: relative; z-index: 1; }
 .cover .kicker {
   display: inline-block;
   font-size: 8.6pt;
@@ -233,7 +235,7 @@ td {
   border-bottom: 1px solid var(--surface-container-high);
 }
 tr:last-child td { border-bottom: none; }
-td.num, th.num { text-align: right; }
+td.num, th.num { text-align: right; white-space: nowrap; }
 tr.highlight td { font-weight: 600; color: var(--on-primary-container); }
 tr.highlight td:first-child { position: relative; }
 
@@ -329,3 +331,5 @@ ul.tight li { margin: 0.12em 0; }
 
 .page-break { break-before: page; }
 .appendix-title { color: var(--on-surface-variant); }
+
+figure.narrow img { width: 82%; margin: 0 auto; }

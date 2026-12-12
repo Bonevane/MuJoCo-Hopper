@@ -43,7 +43,14 @@
 
 <div class="abstract">
   <span class="label">Abstract.</span>
-  ABSTRACT_PLACEHOLDER
+  We train a one-legged MuJoCo robot (Gymnasium Hopper-v4) to hop forward using Soft Actor-Critic (SAC), implemented
+  from scratch in PyTorch, and compare it against our own TD3 implementation and a random policy. With 300k environment
+  steps per run, SAC reaches an average test return of <strong>3083</strong> over three seeds, which is about 174× the random
+  policy and 1.8× TD3, and in line with published results that use a million steps. All three SAC seeds learned to
+  hop, while one TD3 seed got stuck in a local optimum. A one-at-a-time sensitivity study over 8 settings shows that the
+  discount factor and learning rate matter most and that automatic entropy tuning beats fixed temperatures.
+  Robustness tests reveal that the learned gait is fragile to changes in friction and body mass, and that domain
+  randomisation fixes much of this at the cost of peak performance. The same code solves Walker2d-v4 without changes.
 </div>
 
 <h2><span class="num">1</span>Introduction</h2>
@@ -87,7 +94,7 @@
   </div>
   <figure style="margin-top:0">
     <img src="../figures/hopper_filmstrip.png" alt="Hopper filmstrip">
-    <figcaption><b>Figure 1.</b> Our trained SAC agent mid-hop (frames 0.1 s apart, final policy, seed 0).</figcaption>
+    <figcaption><b>Figure 1.</b> Our trained SAC agent mid-hop (frames about 0.05 s apart, final policy, seed 0).</figcaption>
   </figure>
 </div>
 
@@ -95,7 +102,7 @@
 <p>
   We considered all four suggested environments. Humanoid (376-D state, 17 actuators) would have needed millions of
   steps, well beyond what we could run on laptops for a full sensitivity study. HalfCheetah never terminates, so it
-  doesn't test balance at all. Hopper sits in a sweet spot: it is small enough that we could afford 23 training runs,
+  doesn't test balance at all. Hopper sits in a sweet spot: it is small enough that we could afford 27 training runs,
   but it is genuinely difficult for several reasons.
 </p>
 <ul class="tight">
@@ -187,7 +194,8 @@
 <ul class="tight">
   <li><strong>Termination vs. truncation.</strong> Only real falls are stored as terminal (<em>d</em> = 1). When the
     1000-step time limit cuts an episode we still bootstrap from <em>s</em>′. Treating time-outs as terminal is a
-    classic bug; on Hopper it teaches the agent that the best states, which always end by time-out, are worth zero.</li>
+    classic bug: the states just before the limit, which are among the best ones, get a target of only their
+    immediate reward. We measured the effect in an ablation (Section 5.3).</li>
   <li><strong>Random warm-up.</strong> The first 10k steps use uniform random actions so the critics see a broad
     spread of states before the policy starts steering data collection.</li>
   <li><strong>Observation normalisation (optional).</strong> A running mean/std (Welford) normaliser with
@@ -268,9 +276,7 @@
 <p>
   <strong>Stability.</strong> Convergence is not perfectly smooth, even for SAC. The individual seeds (Fig. 2,
   right) show sudden drops of more than 1000 in a single evaluation, 12 times in the second half of training across
-  the three seeds. These happen when an update pushes the policy just across the boundary where it starts to fall,
-  and because a fall cuts the episode short a small change in the policy turns into a big change in return.
-  The drops recover within 5–15k steps, which tells us the critic still values the good gait and drags the actor
+  the three seeds. A small policy change can tip the hopper into falling, and a fall cuts the episode short. The drops recover within 5–15k steps, which tells us the critic still values the good gait and drags the actor
   back. Seed 0 settled completely (its last five evaluations all lie within 3251–3289), while seed 2 still
   oscillated at 300k. TD3 showed the same kind of drops plus a worse failure: seed 2 never left the
   "stand and lean" local optimum and finished at ~430.
@@ -323,9 +329,8 @@
   SAC is clearly ahead.
 </p>
 <p>
-  <strong>Best vs. final checkpoint.</strong> Taking the checkpoint with the best evaluation score only helped a
-  little (3218 vs 3083) and was actually worse for seed 2 (3245 vs 3374). With only 10 evaluation episodes, the
-  "best" score is partly luck, so it overestimates how good that checkpoint really is.
+  <strong>Best vs. final checkpoint.</strong> The best-evaluated checkpoint only helped a little (3218 vs 3083)
+  and was worse for seed 2. With 10 evaluation episodes, the "best" score is partly luck.
 </p>
 <p>
   <strong>Comparison with the literature.</strong> Gymnasium registers a reward threshold of 3800 for Hopper,
@@ -338,11 +343,11 @@
 <h3>5.3 Hyperparameter sensitivity</h3>
 <figure>
   <img src="../figures/fig4_sensitivity.svg" alt="Sensitivity">
-  <figcaption><b>Figure 5.</b> One-at-a-time sensitivity study: 2 seeds, 200k steps per setting, default runs cut to the same
-    budget. The violet line is always the default. Bottom right: final return (mean of the last 5 evaluations) for every
-    setting.</figcaption>
+  <figcaption><b>Figure 5.</b> One-at-a-time sensitivity study: 2 seeds and 200k steps per setting, with the default runs cut to
+    the same budget. The violet line is always the default setting (curves lightly smoothed).</figcaption>
 </figure>
-<ul class="tight">
+<div class="two-col wide-left">
+<ul class="tight" style="margin-top:0">
   <li><strong>Discount factor γ was the most sensitive setting by far.</strong> With γ = 0.95 (horizon ~20 steps,
     0.16 s) both seeds stayed at 388: the agent can't see far enough ahead to value the payoff of a hop, so it
     leans and falls. γ = 0.999 learned early but stalled at 872, because the targets have a horizon of 1000 steps,
@@ -355,20 +360,28 @@
     The learned α ends near 0.05 but starts high; neither fixed value captures that schedule.</li>
   <li><strong>Batch size 64</strong> was noisier and lower (1652) than 256. Smaller batches give noisier gradient
     estimates and the critic overfits to fewer samples.</li>
+  <li><strong>Time-limit handling (ablation):</strong> storing time-outs as terminal gave 1849 ± 215 instead of
+    2271 ± 200. That is smaller than we expected; with γ = 0.99 the wrong targets mostly affect the last ~100 steps before
+    the limit.</li>
   <li><strong>Observation normalisation</strong> helped a little (2448 vs 2271, 2000 reached at 103k vs 133k), but
     the gap is within the seed spread. Hopper's states are already roughly on the same scale, so it matters less
     here than it would for, say, Humanoid.</li>
 </ul>
+<figure style="margin-top:0">
+  <img src="../figures/fig4b_sensitivity_summary.svg" alt="Sensitivity summary">
+  <figcaption><b>Figure 6.</b> Final return of every setting (mean of the last 5 evaluations). Dark bars are the defaults.</figcaption>
+</figure>
+</div>
 
 <h3>5.4 Robustness and generalisation</h3>
 <figure>
   <img src="../figures/fig5_robustness.svg" alt="Robustness">
-  <figcaption><b>Figure 6.</b> Final policies tested in changed environments they never trained on (10 episodes per setting,
+  <figcaption><b>Figure 7.</b> Final policies tested in changed environments they never trained on (10 episodes per setting,
     averaged over seeds, band = ± std over seeds). Dotted line = training conditions.</figcaption>
 </figure>
 <p>
-  We changed one physical parameter at a time (Fig. 6). The SAC policies coped well with <strong>lighter</strong>
-  robots and <strong>weaker gravity</strong>: at 0.75–0.9× mass or gravity they still scored over 2600. They broke
+  We changed one physical parameter at a time (Fig. 7). The SAC policies coped well with <strong>lighter</strong>
+  robots and <strong>weaker gravity</strong>: at 0.75–0.9× mass or gravity they still scored around 2600 or more. They broke
   down quickly in the other direction: at 1.25× mass the return fell to about 1000. The surprise was
   <strong>friction</strong>: only ±10% was tolerated, and at 0.75× or 1.25× friction the return dropped by
   two-thirds. The learned gait depends on exactly how much the foot grips and slides on each landing.
@@ -376,13 +389,24 @@
   steadily (2047 at std 0.1). Across every perturbation, SAC stayed above TD3 or level with it, which fits our
   expectation that a policy trained with entropy is used to a bit of randomness.
 </p>
-DR_PARAGRAPH_PLACEHOLDER
+<p>
+  <strong>Can we fix the friction problem?</strong> As a follow-up we trained SAC with <em>domain randomisation</em> [6]:
+  at every reset the body masses are scaled by a random factor in [0.75, 1.25] and friction by one in [0.7, 1.3]
+  (<code>--randomize-physics</code>, 2 seeds, 300k steps). The teal line in Fig. 7 shows the classic trade-off. Inside
+  the training range the policies became far more robust: at 0.75× friction the return went from 816 to 2069, at
+  1.25× friction from 904 to 1969, and at 1.25× mass from 1011 to 1945. They also became much more tolerant of
+  action noise (1976 vs 1017 at std 0.3) and stronger gravity (2315 vs 1067 at 1.25×), neither of which they
+  were trained on, probably because they learned a more careful, lower-risk gait. The price is a lower peak: in
+  the standard environment they scored 2193 instead of 2967, learning was slower (Fig. 8, right), and one of the
+  two seeds ended in a dip (1430 in the 50-episode test vs 3008 for the other). Far outside the randomised range
+  (0.5× or 1.5× friction) they still fail.
+</p>
 
 <h3>5.5 Scalability</h3>
 <div class="two-col wide-left">
   <figure style="margin-top:0">
     <img src="../figures/fig7_walker_and_randomized.svg" alt="Walker and domain randomisation">
-    <figcaption><b>Figure 7.</b> Left: SAC with exactly the same hyperparameters on Walker2d-v4 (17-D state, 6 actions).
+    <figcaption><b>Figure 8.</b> Left: SAC with exactly the same hyperparameters on Walker2d-v4 (17-D state, 6 actions).
       Right: normal vs. domain-randomised SAC on Hopper, evaluated in the standard environment.</figcaption>
   </figure>
   <div>
@@ -399,9 +423,8 @@ DR_PARAGRAPH_PLACEHOLDER
 <h2><span class="num">6</span>Discussion</h2>
 <h3>Challenges we ran into</h3>
 <ul class="tight">
-  <li><strong>Time limit vs. terminal state.</strong> Older Gym code (and many tutorials) treat any episode end as
-    "done". We checked how much this matters by running that mistake on purpose (Section 5.3):
-    TIMEOUT_SENTENCE_PLACEHOLDER</li>
+  <li><strong>Time limit vs. terminal state.</strong> Many tutorials treat any episode end as "done". We ran that
+    mistake on purpose (Section 5.3): the return dropped (2271 → 1849), though by less than we expected.</li>
   <li><strong>Compute budget.</strong> One SAC run takes ~26 minutes on one core, and the full study took about 9
     CPU-hours. We had to make choices: 3 seeds for main results, 2 for the sweep, one change at a time instead of a
     full grid, and 200k steps for the sweep runs. Running nine single-threaded jobs in parallel was the only way to
@@ -414,8 +437,7 @@ DR_PARAGRAPH_PLACEHOLDER
 </ul>
 <h3>Insights</h3>
 <p>
-  The entropy term is not just a theoretical nicety. It made a visible difference on a task with a tempting local
-  optimum: every SAC seed escaped the "lean and fall" plateau, while one TD3 seed with Gaussian action noise
+  The entropy term made a visible difference on a task with a tempting local optimum: every SAC seed escaped the "lean and fall" plateau, while one TD3 seed with Gaussian action noise
   never did. The automatic temperature was also the most practical feature, since it beat both hand-picked values without
   any tuning. Our analysis also showed that a high average score can hide a policy that is fragile: the
   same agent that scores 3300 loses two-thirds of its return when friction changes by 25%.
@@ -435,8 +457,7 @@ DR_PARAGRAPH_PLACEHOLDER
   <strong>3083</strong> in 300k steps, which is about 174× a random policy and 1.8× our own TD3. SAC converged
   faster and far more reliably than TD3 (3/3 seeds vs 1/3 reaching 3000). Our main takeaways: (1) on unstable,
   early-terminating tasks, entropy-regularised exploration and automatic temperature tuning are what make learning
-  reliable; (2) the discount factor and learning rate matter much more than batch size or normalisation; (3)
-  correct handling of time-limit truncation is a small detail with a big effect; and (4) a good score in the
+  reliable; (2) the discount factor and learning rate matter much more than batch size or normalisation; (3) small implementation details like time-limit handling are worth getting right, even though the effect was modest here; and (4) a good score in the
   training environment says little about robustness, since friction changes of ±25% cut the return by two-thirds,
   something domain randomisation partly fixes. The same code solved Walker2d-v4 without changes, so the
   implementation carries over to larger problems.
@@ -465,7 +486,7 @@ DR_PARAGRAPH_PLACEHOLDER
 
 <div class="page-break"></div>
 <h2 class="appendix-title"><span class="num">A</span>Appendix: extra results</h2>
-<figure>
+<figure class="narrow">
   <img src="../figures/fig2_training_episodes.svg" alt="Training episode returns">
   <figcaption><b>Figure A1.</b> Returns of the training episodes themselves (with exploration), raw and as a
     20-episode moving average. Training returns are lower than the deterministic evaluation returns because SAC
@@ -476,7 +497,16 @@ DR_PARAGRAPH_PLACEHOLDER
     <div class="title"><b>Table A1.</b> Sensitivity study, final return after 200k steps (2 seeds).</div>
     <table>
       <tr><th>Setting</th><th class="num">Final return</th><th class="num">Steps to 2000</th></tr>
-      SENS_ROWS_PLACEHOLDER
+      <tr><td>lr = 1e-4</td><td class="num">562 ± 245</td><td class="num">–</td></tr>
+      <tr class="highlight"><td>Default (lr 3e-4, auto α, γ 0.99, batch 256)</td><td class="num">2271 ± 200</td><td class="num">132k</td></tr>
+      <tr><td>lr = 1e-3</td><td class="num">2508 ± 801</td><td class="num">102k</td></tr>
+      <tr><td>α = fixed 0.05</td><td class="num">1522 ± 543</td><td class="num">150k</td></tr>
+      <tr><td>α = fixed 0.2</td><td class="num">2033 ± 1129</td><td class="num">145k</td></tr>
+      <tr><td>γ = 0.95</td><td class="num">388 ± 12</td><td class="num">–</td></tr>
+      <tr><td>γ = 0.999</td><td class="num">872 ± 95</td><td class="num">–</td></tr>
+      <tr><td>batch = 64</td><td class="num">1652 ± 576</td><td class="num">152k</td></tr>
+      <tr><td>obs. norm = running mean/std</td><td class="num">2448 ± 397</td><td class="num">102k</td></tr>
+      <tr><td>time-out = time-out as terminal</td><td class="num">1849 ± 215</td><td class="num">132k</td></tr>
     </table>
   </div>
   <div class="table-card" style="margin-top:0">
@@ -490,7 +520,8 @@ DR_PARAGRAPH_PLACEHOLDER
       <tr><td>TD3 seed 1</td><td class="num">3244 ± 21</td><td class="num">100%</td></tr>
       <tr><td>TD3 seed 2</td><td class="num">426 ± 11</td><td class="num">0%</td></tr>
       <tr><td>SAC Walker2d seed 0</td><td class="num">3534 ± 505</td><td class="num">98%</td></tr>
-      DR_SEED_ROWS_PLACEHOLDER
+      <tr><td>SAC + domain rand. seed 0</td><td class="num">1430 ± 243</td><td class="num">0%</td></tr>
+      <tr><td>SAC + domain rand. seed 1</td><td class="num">3008 ± 21</td><td class="num">100%</td></tr>
     </table>
   </div>
 </div>
