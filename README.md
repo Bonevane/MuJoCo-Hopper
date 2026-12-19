@@ -138,8 +138,8 @@ bash scripts/build_docs.sh
 
 | Member | Contributions |
 | --- | --- |
-| Member 1 (name here) | SAC implementation, training pipeline, hyperparameter sweeps, report sections 3-4 |
-| Member 2 (name here) | TD3 + baselines, robustness tests, plotting, report sections 1-2 and 5-6, slides |
+| Member 1 (Rafay Ahmad) | SAC implementation, training pipeline, hyperparameter sweeps, report sections 3-4 |
+| Member 2 (Subhan Khalid) | TD3 + baselines, robustness tests, plotting, report sections 1-2 and 5-6, slides |
 
 ## References
 
