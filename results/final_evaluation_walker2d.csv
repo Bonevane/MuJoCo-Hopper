@@ -1,3 +1,0 @@
-model,algo,seed,checkpoint,mean_return,std_return,min_return,max_return,mean_length,success_rate
-sac_walker2d_seed0_final.pt,sac_walker2d_seed0_final.pt,-,-,3533.77,504.54,49.38,3795.87,981.2,0.98
-sac_walker2d_seed0_best.pt,sac_walker2d_seed0_best.pt,-,-,3608.54,835.78,185.61,3947.11,947.4,0.94

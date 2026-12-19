@@ -1,15 +1,4 @@
 .venv/
 __pycache__/
 *.pyc
-.DS_Store
-runs/tmp/
-*.zip
-logs_run_all.txt
-Semester Project-1.pdf
-# only keep the weights of the main runs, the sweep models are not needed
-models/sac_lr*
-models/sac_alpha*
-models/sac_gamma*
-models/sac_batch*
-models/sac_obsnorm*
-models/sac_timeoutterminal*
+~$*

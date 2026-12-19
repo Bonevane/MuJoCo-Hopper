@@ -1,6 +1,0 @@
-perturbation,sac,sac_randomized,td3
-action_noise,1603.0,1928.0,1123.0
-friction_scale,1214.0,1367.0,856.0
-gravity_scale,1964.0,1855.0,1243.0
-mass_scale,1921.0,2009.0,1156.0
-observation_noise,2278.0,1864.0,1575.0

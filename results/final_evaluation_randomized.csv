@@ -1,3 +1,0 @@
-model,algo,seed,checkpoint,mean_return,std_return,min_return,max_return,mean_length,success_rate
-sac_randomized_seed0_final.pt,sac_randomized_seed0_final.pt,-,-,1429.52,242.96,786.69,1703.97,430.8,0.0
-sac_randomized_seed1_final.pt,sac_randomized_seed1_final.pt,-,-,3008.38,20.88,2976.56,3066.1,1000.0,1.0

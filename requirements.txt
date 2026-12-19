@@ -1,9 +1,0 @@
-torch>=2.2
-gymnasium[mujoco]>=1.0
-mujoco>=3.0
-numpy
-pandas
-matplotlib
-imageio
-imageio-ffmpeg
-tqdm
