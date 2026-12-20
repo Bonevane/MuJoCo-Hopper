@@ -1,7 +1,5 @@
 # Soft Actor-Critic on Hopper-v4
 
-CS-368 Reinforcement Learning, Semester Project.
-
 We train Gymnasium's one-legged `Hopper-v4` robot to hop forward without falling, using
 **Soft Actor-Critic (SAC)** written from scratch in PyTorch, and compare it with a random policy.
 
@@ -23,33 +21,54 @@ code/
     └── agent.py            SAC agent: action selection, update step, save/load
 ```
 
-There are no command-line arguments. To change anything, edit `config.py`.
 
 ## Setup
 
-Python 3.10 or newer.
+You need Python 3.10 or newer (we used 3.12).
+
+> **Important:** every command below must be run from inside this `code` folder
+> (the folder that contains `config.py` and `train.py`). The commands use short names like
+> `python train.py` and `requirements.txt`, which are only found from inside this folder.
+
+### 1. Go to the code folder
+
+```bash
+cd path/to/MuJoCo-Hopper/code
+```
+
+### 2. Create and activate a virtual environment
+
+Create a Python virtual environment in this folder and activate it before installing anything.
+
+### 3. Install the packages (only once)
 
 ```bash
 pip install -r requirements.txt
 ```
 
-`gymnasium[mujoco]` installs MuJoCo too. A warning that `Hopper-v4` is outdated is expected,
+`gymnasium[mujoco]` installs MuJoCo too. A warning that `Hopper-v4` is outdated is expected;
 we use v4 because the project handout names it.
 
-## Reproducing the results
+## Running the code
 
-Run these from inside the `code` folder, in this order:
+All settings (steps, seeds, hyperparameters, sensitivity values, robustness tests) are in
+`config.py`. There are no command-line arguments, so to change something, edit `config.py`.
+
+With the virtual environment active and **inside the `code` folder**, run the scripts in this order:
 
 ```bash
-python train.py            # 3 seeds x 300k steps (about 25-30 min per seed on one CPU core)
-python random_baseline.py  # random policy, 100 episodes (a few seconds)
-python evaluate.py         # final test of each seed + video
-python sensitivity.py      # 5 settings x 2 seeds = 10 more training runs
-python robustness.py       # mass / friction / noise tests
-python plot_results.py     # all figures
+python train.py            # 1. trains SAC: 3 seeds x 300k steps (about 50 min per seed on one CPU core)
+python random_baseline.py  # 2. random policy, 100 episodes (a few seconds)
+python evaluate.py         # 3. tests each trained seed for 50 episodes + records a video
+python sensitivity.py      # 4. 5 settings x 2 seeds = 10 more training runs (the longest step)
+python robustness.py       # 5. tests the trained agents with changed mass / friction / noise
+python plot_results.py     # 6. makes all the figures for the report
 ```
 
+Steps 3 and 5 need the models from step 1. Step 6 needs the results of all the steps before it.
+
 For a quick check that everything works, set `"total_steps": 20_000` in `config.py` first.
+
 
 ## What each script writes
 
